@@ -1,7 +1,7 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 
 const api = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_URL || '/api',
+    baseURL: '/api',
     headers: {
         'Content-Type': 'application/json',
     },
@@ -46,6 +46,16 @@ api.interceptors.response.use(
                 window.location.href = '/login';
                 return Promise.reject(refreshError);
             }
+        }
+
+        if (error.response?.status === 403) {
+            return Promise.reject(error.response?.data?.message || 'Access denied. You do not have permission to perform this action.');
+        }
+
+        if (error.response?.status === 404) {
+            const method = error.config?.method?.toUpperCase() || 'GET';
+            const url = error.config?.url || '';
+            return Promise.reject(`${method} ${url} failed with 404. Please ensure your backend is running on port 3005 and routes match.`);
         }
 
         return Promise.reject(error.response?.data?.message || 'Something went wrong');

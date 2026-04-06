@@ -1,11 +1,72 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import TenantService from '@/lib/api/tenants';
 
 export default function PlatformDashboard() {
+    const [stats, setStats] = useState({
+        totalTenants: 0,
+        recentTenants: [] as any[]
+    });
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const fetchDashboardData = async () => {
+            try {
+                // Fetch recent tenants and get total count
+                const response = await TenantService.getTenants(1, 4);
+                setStats({
+                    totalTenants: response.meta?.total || 0,
+                    recentTenants: response.data || []
+                });
+            } catch (err: any) {
+                console.error("Failed to fetch dashboard data:", err);
+                setError(err.toString());
+            }
+        };
+
+        fetchDashboardData();
+    }, []);
+
+    const getStatusColor = (status: string | undefined | null) => {
+        if (!status) return '#475569';
+        switch (status.toUpperCase()) {
+            case 'ACTIVE': return '#22C55E';
+            case 'SUSPENDED': return '#EF4444';
+            case 'TRIAL': return '#F59E0B';
+            default: return '#475569';
+        }
+    };
+
+    const renderPlanName = (plan: any) => {
+        const val = plan?.name || plan?.id || plan || '-';
+        if (val === 'STARTER') return 'FREE';
+        if (val === 'GROWTH' || val === 'PRO') return 'BASIC';
+        if (val === 'ELITE') return 'PROFESSIONAL';
+        if (val === '-') return 'FREE';
+        return val;
+    };
+
     return (
         <div className="max-w-[1400px] mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-6 duration-1000 font-sans selection:bg-teal-100 selection:text-teal-900">
+
+            {error && (
+                <div className="bg-red-50 border border-red-200 p-6 rounded-[24px] flex items-center justify-between shadow-sm animate-in zoom-in-95">
+                    <div className="flex items-center gap-4">
+                        <div className="p-3 bg-red-500 text-white rounded-xl">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        </div>
+                        <div>
+                            <p className="text-red-900 font-black text-sm uppercase tracking-wider">Access Restricted</p>
+                            <p className="text-red-700 text-xs font-medium opacity-80">{error}</p>
+                        </div>
+                    </div>
+                    <Link href="/platform-login" className="px-6 py-3 bg-red-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-700 transition-all shadow-lg shadow-red-600/20">
+                        Login as Admin
+                    </Link>
+                </div>
+            )}
 
             {/* Header Section */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
@@ -25,7 +86,7 @@ export default function PlatformDashboard() {
             {/* Global Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                 {[
-                    { label: 'Total Tenants', value: '124', growth: '+12%', icon: '🏢', color: '#0F766E' },
+                    { label: 'Total Tenants', value: stats.totalTenants.toString(), growth: '+12%', icon: '🏢', color: '#0F766E' },
                     { label: 'Monthly Revenue', value: '₹4,25,800', growth: '+18.4%', icon: '💰', color: '#2DD4BF' },
                     { label: 'Active Sessions', value: '1,892', growth: '+5.2%', icon: '📈', color: '#2DD4BF' },
                     { label: 'System Health', value: '99.9%', growth: 'Stable', icon: '🛡️', color: '#0F766E' }
@@ -98,40 +159,51 @@ export default function PlatformDashboard() {
                                 <th className="text-left py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Status</th>
                                 <th className="text-left py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Revenue</th>
                                 <th className="text-right py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Joined</th>
+                                <th className="text-right py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#F1F5F9]">
-                            {[
-                                { name: 'Acme Corp', plan: 'Enterprise Pro', status: 'Active', color: '#22C55E', revenue: '₹45,000', joined: '2h ago' },
-                                { name: 'Global Tech', plan: 'Business Plus', status: 'Verification', color: '#F59E0B', revenue: '₹22,500', joined: '5h ago' },
-                                { name: 'Nova Systems', plan: 'Starter Edge', status: 'Active', color: '#22C55E', revenue: '₹12,000', joined: '1d ago' }
-                            ].map((tenant, i) => (
+                            {stats.recentTenants.map((tenant, i) => (
                                 <tr key={i} className="hover:bg-[#F1F5F9]/40 transition-all group">
                                     <td className="py-8 px-10">
                                         <div className="flex items-center">
                                             <div className="w-12 h-12 bg-[#F1F5F9] rounded-2xl flex items-center justify-center mr-5 text-lg font-black text-[#475569] group-hover:bg-[#0F766E] group-hover:text-white transition-all shadow-sm">
-                                                {tenant.name.charAt(0)}
+                                                {tenant.name ? tenant.name.charAt(0) : '?'}
                                             </div>
                                             <div>
                                                 <p className="font-black text-[#0F172A] tracking-tight">{tenant.name}</p>
-                                                <p className="text-[10px] font-bold text-[#475569] opacity-40">{tenant.plan}</p>
+                                                <p className="text-[10px] font-bold text-[#475569] opacity-40">{renderPlanName(tenant?.plan)}</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-8 px-10">
                                         <span className="inline-flex items-center px-4 py-2 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border border-[#E2E8F0] text-[#0F172A] bg-white group-hover:border-[#0F766E]/20 transition-all shadow-sm">
-                                            <span className="w-2 h-2 rounded-full mr-2.5 animate-pulse" style={{ backgroundColor: tenant.color }}></span>
-                                            {tenant.status}
+                                            <span className="w-2 h-2 rounded-full mr-2.5 animate-pulse" style={{ backgroundColor: getStatusColor(tenant.status) }}></span>
+                                            {tenant.status || 'UNKNOWN'}
                                         </span>
                                     </td>
                                     <td className="py-8 px-10">
-                                        <span className="text-xs font-black text-[#0F172A] tracking-tighter leading-none">{tenant.revenue}</span>
+                                        <span className="text-xs font-black text-[#0F172A] tracking-tighter leading-none">{tenant.revenue || '-'}</span>
                                     </td>
                                     <td className="py-8 px-10 text-right">
-                                        <span className="text-[10px] font-black text-[#475569] uppercase tracking-widest opacity-40">{tenant.joined}</span>
+                                        <span className="text-[10px] font-black text-[#475569] uppercase tracking-widest opacity-40">
+                                            {tenant.createdAt ? new Date(tenant.createdAt).toLocaleDateString() : '-'}
+                                        </span>
+                                    </td>
+                                    <td className="py-8 px-10 text-right">
+                                        <Link href={`/platform/tenants/${tenant.businessId}`} className="px-5 py-2.5 bg-[#F1F5F9] text-[#0F766E] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#0F766E] hover:text-white transition-all shadow-sm group-hover:shadow-md inline-block">
+                                            View
+                                        </Link>
                                     </td>
                                 </tr>
                             ))}
+                            {stats.recentTenants.length === 0 && (
+                                <tr>
+                                    <td colSpan={5} className="py-12 text-center text-[10px] font-black text-[#475569] uppercase tracking-widest opacity-40">
+                                        No recent registrations found
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </table>
                 </div>

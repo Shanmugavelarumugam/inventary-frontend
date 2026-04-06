@@ -1,22 +1,37 @@
 import api from './axios';
 
 export interface CreateTenantData {
-    name: string;
+    businessName: string;
     domainType: string;
     adminName: string;
     adminEmail: string;
     adminPassword?: string;
+    businessEmail: string;
+    phone?: string;
+    address?: string;
+}
+
+export interface CreateTenantResponse {
+    message: string;
+    business: {
+        id: string;
+        name: string;
+        companyCode: string;
+        status: string;
+    };
 }
 
 export interface UpdateTenantData {
     name?: string;
     status?: 'ACTIVE' | 'SUSPENDED' | 'TRIAL';
+    domainType?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
 }
 
 export interface AssignPlanData {
     planId: string;
-    startDate: string;
-    endDate: string;
 }
 
 const TenantService = {
@@ -87,6 +102,12 @@ const TenantService = {
     // Get tenant payment history
     getPaymentHistory: async (tenantId: string) => {
         const response = await api.get(`/platform/tenants/${tenantId}/payments`);
+        return response.data;
+    },
+
+    // Get roles for a tenant/business
+    getRoles: async (businessId: string) => {
+        const response = await api.get(`/platform/tenants/${businessId}/roles`);
         return response.data;
     },
 

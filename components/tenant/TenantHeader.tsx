@@ -13,48 +13,43 @@ import {
 
 export default function TenantHeader({ user }: { user: any }) {
     return (
-        <header className="h-16 bg-[#011c19] flex items-center justify-between px-8 z-10 sticky top-0 border-b border-[#0d2d2a]">
-            <div className="flex items-center justify-center flex-1">
-                <div className="relative max-w-xl w-full group">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-teal-400 transition-colors">
-                        <Search size={16} />
-                    </div>
-                    <input
-                        className="w-full bg-[#022c28] border border-[#0d2d2a] rounded-xl pl-11 pr-4 py-2 text-sm focus:ring-4 focus:ring-teal-500/10 focus:border-teal-500/50 text-white placeholder:text-slate-500 font-medium transition-all outline-none"
-                        placeholder="Search products, orders, suppliers..."
-                        type="text"
-                    />
+        <header className="h-28 px-12 bg-white border-b border-[#E2E8F0] flex items-center justify-between relative z-10">
+            <div>
+                <div className="flex items-center space-x-3 text-[10px] font-black text-[#475569] uppercase tracking-[0.4em] opacity-40 mb-1">
+                    <span className="w-1.5 h-1.5 bg-[#0F766E] rounded-full"></span>
+                    <span>Tenant Workspace</span>
                 </div>
+                <h1 className="text-3xl font-black text-[#0F172A] tracking-tighter">Inventory Core</h1>
             </div>
 
-            <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                    <button className="size-8 flex items-center justify-center text-slate-400 hover:text-white transition-all">
-                        <Sun size={18} />
-                    </button>
-                    <button className="size-8 flex items-center justify-center text-slate-400 hover:text-white transition-all">
-                        <HelpCircle size={18} />
-                    </button>
-                    <button className="size-8 flex items-center justify-center text-slate-400 hover:text-white relative transition-all">
-                        <Bell size={18} />
-                        <span className="absolute top-1.5 right-1.5 size-1.5 bg-red-500 rounded-full"></span>
-                    </button>
-                    <button className="size-8 flex items-center justify-center text-slate-400 hover:text-white transition-all">
-                        <Settings size={18} />
-                    </button>
+            <div className="flex items-center space-x-10">
+                {/* Search Architecture */}
+                <div className="relative group">
+                    <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
+                        <svg className="w-4 h-4 text-[#475569] group-focus-within:text-[#0F766E] transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <input
+                        type="text"
+                        placeholder="SEARCH SYSTEM..."
+                        className="w-[420px] pl-14 pr-6 py-4 bg-[#F1F5F9]/60 border border-[#E2E8F0] rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#0F766E]/5 focus:border-[#0F766E] focus:bg-white transition-all font-black text-[11px] tracking-widest text-[#0F172A] placeholder:opacity-30"
+                    />
                 </div>
 
-                <div className="h-6 w-px bg-[#0d2d2a] mx-2"></div>
+                <div className="flex items-center space-x-8">
+                    <button className="w-12 h-12 flex items-center justify-center bg-white border border-[#E2E8F0] rounded-2xl text-[#475569] hover:text-[#0F766E] hover:border-[#0F766E]/30 hover:shadow-xl hover:shadow-teal-900/5 transition-all shadow-inner">
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    </button>
 
-                <button className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-[#114b46] transition-all group">
-                    <div className="size-8 bg-teal-600 rounded-lg flex items-center justify-center text-white shrink-0 overflow-hidden">
-                        <UserIcon size={18} />
+                    <div className="flex items-center space-x-4 pl-4 border-l border-[#E2E8F0] group cursor-pointer">
+                        <div className="flex flex-col items-end mr-1 text-right">
+                            <span className="text-xs font-black text-[#0F172A] tracking-tight">{user?.name || 'Viewer User'}</span>
+                            <span className="text-[9px] font-black text-[#0F766E] uppercase tracking-widest leading-none mt-1">Tenant Admin</span>
+                        </div>
+                        <div className="w-12 h-12 bg-[#F1F5F9] rounded-2xl border-2 border-white overflow-hidden shadow-2xl shadow-teal-900/10 transition-transform group-hover:scale-110">
+                            <img src={`https://ui-avatars.com/api/?name=${user?.name || 'Viewer'}&background=0F766E&color=fff`} alt="User" className="w-full h-full object-cover" />
+                        </div>
                     </div>
-                    <div className="flex flex-col items-start pr-2">
-                        <span className="text-white text-xs font-bold leading-none">Viewer User</span>
-                    </div>
-                    <ChevronDown size={14} className="text-slate-400 group-hover:text-white" />
-                </button>
+                </div>
             </div>
         </header>
     );

@@ -26,7 +26,9 @@ export default function SubscriptionPlansPage() {
         } as PlanFeatures,
         limits: {
             maxUsers: 1,
-            maxProducts: 1000
+            maxProducts: 100,
+            maxBranches: 1,
+            maxInvoices: 100
         } as PlanLimits
     });
 
@@ -38,7 +40,7 @@ export default function SubscriptionPlansPage() {
         try {
             setLoading(true);
             const response = await PlanService.getPlans();
-            setPlans(response.data);
+            setPlans(response?.data || []);
             setError(null);
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to fetch plans');
@@ -81,7 +83,9 @@ export default function SubscriptionPlansPage() {
             },
             limits: {
                 maxUsers: 1,
-                maxProducts: 1000
+                maxProducts: 100,
+                maxBranches: 1,
+                maxInvoices: 100
             }
         });
     };
@@ -353,6 +357,26 @@ export default function SubscriptionPlansPage() {
                                                 type="number"
                                                 value={formData.limits.maxProducts}
                                                 onChange={(e) => setFormData({ ...formData, limits: { ...formData.limits, maxProducts: Number(e.target.value) } })}
+                                                className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Max Branches</label>
+                                            <input
+                                                type="number"
+                                                value={formData.limits.maxBranches}
+                                                onChange={(e) => setFormData({ ...formData, limits: { ...formData.limits, maxBranches: Number(e.target.value) } })}
+                                                className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Max Invoices</label>
+                                            <input
+                                                type="number"
+                                                value={formData.limits.maxInvoices}
+                                                onChange={(e) => setFormData({ ...formData, limits: { ...formData.limits, maxInvoices: Number(e.target.value) } })}
                                                 className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
                                             />
                                         </div>

@@ -3,6 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import TenantService from '@/lib/api/tenants';
+import PlanService from '@/lib/api/plans';
+import { useAuth } from '@/hooks/useAuth';
+import { LifeBuoy, Activity, ShieldAlert, KeyRound } from 'lucide-react';
 
 interface TenantDetails {
     businessId: string;
@@ -13,9 +16,19 @@ interface TenantDetails {
     createdAt: string;
     adminUserId: string;
     subscriptionStatus: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    plan?: string;
+    isSubscriptionActive?: boolean;
+    subscription?: {
+        plan?: string;
+        status?: string;
+    };
 }
 
 export default function TenantDetailsPage() {
+    const { user: currentUser } = useAuth();
     const params = useParams();
     const router = useRouter();
     const tenantId = params.id as string;
@@ -27,22 +40,39 @@ export default function TenantDetailsPage() {
     const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
     const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
     const [users, setUsers] = useState<any[]>([]);
+    const [plans, setPlans] = useState<any[]>([]);
+
     const [editFormData, setEditFormData] = useState({
         name: '',
-        status: 'ACTIVE' as 'ACTIVE' | 'SUSPENDED' | 'TRIAL'
+        status: 'ACTIVE' as 'ACTIVE' | 'SUSPENDED' | 'TRIAL',
+        domainType: 'pharmacy',
+        phone: '',
+        email: '',
+        address: ''
     });
     const [planFormData, setPlanFormData] = useState({
-        planId: 'STARTER',
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString().split('T')[0]
+        planId: 'FREE'
     });
 
     useEffect(() => {
         if (tenantId) {
             fetchTenantDetails();
             fetchUsers();
+            fetchPlans();
         }
     }, [tenantId]);
+
+    const fetchPlans = async () => {
+        try {
+            const response = await PlanService.getPlans();
+            setPlans(response.data);
+            if (response.data.length > 0) {
+                setPlanFormData(prev => ({ ...prev, planId: response.data[0].id }));
+            }
+        } catch (err) {
+            console.error('Failed to fetch plans', err);
+        }
+    };
 
     const fetchTenantDetails = async () => {
         try {
@@ -51,7 +81,11 @@ export default function TenantDetailsPage() {
             setTenant(data);
             setEditFormData({
                 name: data?.name || '',
-                status: (data?.status || 'ACTIVE') as any
+                status: (data?.status || 'ACTIVE') as any,
+                domainType: data?.domainType || 'pharmacy',
+                phone: data?.phone || '',
+                email: data?.email || '',
+                address: data?.address || ''
             });
             setError(null);
         } catch (err: any) {
@@ -74,7 +108,7 @@ export default function TenantDetailsPage() {
         e.preventDefault();
         try {
             setIsActionLoading(true);
-            await TenantService.assignPlan(tenantId, planFormData);
+            await TenantService.assignPlan(tenantId, { planId: planFormData.planId });
             setIsPlanModalOpen(false);
             fetchTenantDetails(); // Refresh to show new plan
         } catch (err: any) {
@@ -119,6 +153,15 @@ export default function TenantDetailsPage() {
         if (typeof val === 'object') {
             return val.name || val.id || JSON.stringify(val);
         }
+        return val;
+    };
+
+    const formatPlanName = (plan: any) => {
+        const val = renderValue(plan);
+        if (val === 'STARTER') return 'FREE';
+        if (val === 'GROWTH' || val === 'PRO') return 'BASIC';
+        if (val === 'ELITE') return 'PROFESSIONAL';
+        if (val === '-') return 'FREE';
         return val;
     };
 
@@ -203,14 +246,16 @@ export default function TenantDetailsPage() {
                     </div>
                 </div>
                 <div className="flex space-x-4">
-                    <button
-                        onClick={handleDelete}
-                        disabled={isActionLoading}
-                        className="w-12 h-12 flex items-center justify-center bg-white border border-[#E2E8F0] rounded-2xl text-[#475569] hover:bg-red-50 hover:text-red-500 transition-all shadow-sm"
-                        title="Delete Tenant"
-                    >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
+                    {currentUser?.platformRole !== 'SUPPORT_ADMIN' && (
+                        <button
+                            onClick={handleDelete}
+                            disabled={isActionLoading}
+                            className="w-12 h-12 flex items-center justify-center bg-white border border-[#E2E8F0] rounded-2xl text-[#475569] hover:bg-red-50 hover:text-red-500 transition-all shadow-sm"
+                            title="Delete Tenant"
+                        >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    )}
                     {tenant.status === 'SUSPENDED' ? (
                         <button
                             onClick={handleActivate}
@@ -228,12 +273,14 @@ export default function TenantDetailsPage() {
                             Suspend Access
                         </button>
                     )}
-                    <button
-                        onClick={() => setIsUpdateModalOpen(true)}
-                        className="px-8 py-4 bg-[#0F766E] text-white rounded-2xl text-[10px] font-black hover:bg-[#115E59] shadow-2xl shadow-teal-900/20 transition-all uppercase tracking-widest"
-                    >
-                        Update Profile
-                    </button>
+                    {currentUser?.platformRole !== 'SUPPORT_ADMIN' && (
+                        <button
+                            onClick={() => setIsUpdateModalOpen(true)}
+                            className="px-8 py-4 bg-[#0F766E] text-white rounded-2xl text-[10px] font-black hover:bg-[#115E59] shadow-2xl shadow-teal-900/20 transition-all uppercase tracking-widest"
+                        >
+                            Update Profile
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -249,6 +296,9 @@ export default function TenantDetailsPage() {
                                 { label: 'Company Code', value: tenant?.companyCode || '-' },
                                 { label: 'Domain Type', value: tenant?.domainType || '-' },
                                 { label: 'Registered On', value: tenant?.createdAt ? new Date(tenant.createdAt).toLocaleDateString() : '-' },
+                                { label: 'Business Email', value: tenant?.email || '-' },
+                                { label: 'Phone Number', value: tenant?.phone || '-' },
+                                { label: 'Address', value: tenant?.address || '-' },
                                 { label: 'Status', value: renderValue(tenant?.status), badge: true },
                                 { label: 'Subscription', value: renderValue(tenant?.subscriptionStatus), badge: true }
                             ].map((info, i) => (
@@ -269,12 +319,14 @@ export default function TenantDetailsPage() {
                     <div className="bg-white p-10 rounded-[48px] border border-white shadow-[0_30px_60px_-15px_rgba(15,118,110,0.05)]">
                         <div className="flex items-center justify-between mb-8">
                             <h3 className="text-xl font-black text-[#0F172A] tracking-tighter">Plan & Subscription</h3>
-                            <button
-                                onClick={() => setIsPlanModalOpen(true)}
-                                className="text-[10px] font-black text-[#0F766E] uppercase tracking-widest hover:underline"
-                            >
-                                Change Plan
-                            </button>
+                            {currentUser?.platformRole !== 'SUPPORT_ADMIN' && (
+                                <button
+                                    onClick={() => setIsPlanModalOpen(true)}
+                                    className="text-[10px] font-black text-[#0F766E] uppercase tracking-widest hover:underline"
+                                >
+                                    Change Plan
+                                </button>
+                            )}
                         </div>
                         <div className="p-8 bg-[#F1F5F9]/30 border border-dashed border-[#E2E8F0] rounded-[32px] flex items-center justify-between">
                             <div className="flex items-center space-x-6">
@@ -282,12 +334,13 @@ export default function TenantDetailsPage() {
                                     🚀
                                 </div>
                                 <div>
-                                    <h4 className="text-lg font-black text-[#0F172A] tracking-tighter">Enterprise Starter</h4>
-                                    <p className="text-[10px] font-black text-[#475569] uppercase tracking-widest opacity-40 mt-1">Renewal on Dec 12, 2026</p>
+                                    <h4 className="text-lg font-black text-[#0F172A] tracking-tighter uppercase">{formatPlanName(tenant?.subscription?.plan || tenant?.plan)} TIER</h4>
+                                    <p className="text-[10px] font-black text-[#475569] uppercase tracking-widest opacity-40 mt-1">
+                                        {tenant?.subscription?.status === 'ACTIVE' || tenant?.subscriptionStatus === 'ACTIVE' ? 'ACTIVE SUBSCRIPTION' : 'INACTIVE'}
+                                    </p>
                                 </div>
                             </div>
                             <div className="text-right">
-                                <p className="text-2xl font-black text-[#0F172A] tracking-tighter">₹24,000<span className="text-xs opacity-40">/yr</span></p>
                                 <span className={`inline-flex px-3 py-1 ${renderValue(tenant?.subscriptionStatus) === 'ACTIVE' ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'} rounded-lg text-[9px] font-black uppercase tracking-widest mt-2`}>
                                     {renderValue(tenant?.subscriptionStatus)}
                                 </span>
@@ -367,10 +420,38 @@ export default function TenantDetailsPage() {
                         <button
                             onClick={handleResetPassword}
                             disabled={isActionLoading}
-                            className="w-full py-4 bg-[#F1F5F9] text-[#0F766E] rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#0F766E] hover:text-white transition-all disabled:opacity-50"
+                            className="w-full py-4 bg-[#F1F5F9] text-[#0F766E] rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#0F766E] hover:text-white transition-all disabled:opacity-50 flex items-center justify-center space-x-2"
                         >
-                            {isActionLoading ? 'PROCESSING...' : 'Reset Admin Password'}
+                            <KeyRound size={14} />
+                            <span>{isActionLoading ? 'PROCESSING...' : 'Reset Admin Password'}</span>
                         </button>
+                    </div>
+
+                    <div className="bg-white p-10 rounded-[48px] border border-white shadow-[0_30px_60px_-15px_rgba(15,118,110,0.05)] bg-gradient-to-br from-white to-[#F1F5F9]/50">
+                        <div className="flex items-center space-x-3 mb-8">
+                            <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center">
+                                <LifeBuoy size={20} />
+                            </div>
+                            <h3 className="text-lg font-black text-[#0F172A] tracking-tighter uppercase tracking-[0.2em]">Support Toolkit</h3>
+                        </div>
+                        
+                        <div className="space-y-4">
+                            <button className="w-full py-5 bg-white border border-[#E2E8F0] text-[#0F172A] rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#F1F5F9] transition-all flex items-center px-6 group">
+                                <ShieldAlert size={16} className="mr-4 text-orange-500 group-hover:scale-110 transition-transform" />
+                                <span>Ticket Help</span>
+                            </button>
+                            
+                            <button className="w-full py-5 bg-white border border-[#E2E8F0] text-[#0F172A] rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-[#F1F5F9] transition-all flex items-center px-6 group">
+                                <Activity size={16} className="mr-4 text-teal-500 group-hover:scale-110 transition-transform" />
+                                <span>Issue Diagnostics</span>
+                            </button>
+                        </div>
+
+                        <div className="mt-8 p-6 bg-white/40 rounded-3xl border border-white/60">
+                            <p className="text-[9px] font-bold text-[#475569] leading-relaxed opacity-60">
+                                Support admins have restricted access to tenant structural data. Use these tools for troubleshooting only.
+                            </p>
+                        </div>
                     </div>
 
                     <div className="bg-white p-8 rounded-[40px] border border-white shadow-[0_30px_60px_-15px_rgba(15,118,110,0.05)] overflow-hidden">
@@ -420,13 +501,61 @@ export default function TenantDetailsPage() {
                             </div>
 
                             <form onSubmit={handleUpdateProfile} className="space-y-6">
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Business Name</label>
+                                        <input
+                                            required
+                                            type="text"
+                                            value={editFormData.name}
+                                            onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Domain Type</label>
+                                        <select
+                                            value={editFormData.domainType}
+                                            onChange={(e) => setEditFormData({ ...editFormData, domainType: e.target.value })}
+                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
+                                        >
+                                            <option value="pharmacy">PHARMACY</option>
+                                            <option value="supermarket">SUPERMARKET</option>
+                                            <option value="retail">RETAIL</option>
+                                            <option value="warehouse">WAREHOUSE</option>
+                                            <option value="restaurant">RESTAURANT</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Business Email</label>
+                                        <input
+                                            required
+                                            type="email"
+                                            value={editFormData.email}
+                                            onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Phone Number</label>
+                                        <input
+                                            type="tel"
+                                            value={editFormData.phone}
+                                            onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
+                                        />
+                                    </div>
+                                </div>
+
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Business Name</label>
+                                    <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Business Address</label>
                                     <input
-                                        required
                                         type="text"
-                                        value={editFormData.name}
-                                        onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                                        value={editFormData.address}
+                                        onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
                                         className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
                                     />
                                 </div>
@@ -492,33 +621,12 @@ export default function TenantDetailsPage() {
                                         onChange={(e) => setPlanFormData({ ...planFormData, planId: e.target.value })}
                                         className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
                                     >
-                                        <option value="STARTER">ENTERPRISE STARTER (₹24k/yr)</option>
-                                        <option value="GROWTH">BUSINESS GROWTH (₹48k/yr)</option>
-                                        <option value="ELITE">ELITE UNLIMITED (₹96k/yr)</option>
+                                        {plans.map(plan => (
+                                            <option key={plan.id} value={plan.id}>
+                                                {plan.name} (₹{plan.price}/{plan.billingCycle === 'MONTHLY' ? 'mo' : 'yr'})
+                                            </option>
+                                        ))}
                                     </select>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Start Date</label>
-                                        <input
-                                            required
-                                            type="date"
-                                            value={planFormData.startDate}
-                                            onChange={(e) => setPlanFormData({ ...planFormData, startDate: e.target.value })}
-                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">End Date</label>
-                                        <input
-                                            required
-                                            type="date"
-                                            value={planFormData.endDate}
-                                            onChange={(e) => setPlanFormData({ ...planFormData, endDate: e.target.value })}
-                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
-                                        />
-                                    </div>
                                 </div>
 
                                 <div className="pt-4 flex space-x-4">

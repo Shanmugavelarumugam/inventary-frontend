@@ -21,6 +21,26 @@ interface LoginResponse {
     user: User;
 }
 
+interface RegisterResponse {
+    message: string;
+    business: {
+        id: string;
+        name: string;
+        companyCode: string;
+        status: string;
+    };
+    adminUser: {
+        id: string;
+        name: string;
+        email: string;
+    };
+    subscription: {
+        plan: string;
+        status: string;
+        trialDays: number;
+    };
+}
+
 export const useAuth = () => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
@@ -36,7 +56,10 @@ export const useAuth = () => {
 
     const login = async (email: string, password: string, companyCode?: string) => {
         try {
-            const response = await api.post<LoginResponse>('/auth/login', {
+            console.log("DEBUG: LOGIN INITIATED", { email, password: '***', companyCode });
+            const loginUrl = '/auth/login';
+            console.log("DEBUG: TARGET URL =", loginUrl);
+            const response = await api.post<LoginResponse>(loginUrl, {
                 email,
                 password,
                 ...(companyCode && { companyCode })
@@ -59,6 +82,16 @@ export const useAuth = () => {
         }
     };
 
+    const register = async (data: any) => {
+        try {
+            const response = await api.post<RegisterResponse>('/auth/register', data);
+            return response.data;
+        } catch (error: any) {
+            console.error('Registration error:', error);
+            throw error.response?.data?.message || 'Registration failed. Please try again.';
+        }
+    };
+
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('refreshToken');
@@ -75,6 +108,7 @@ export const useAuth = () => {
         user,
         loading,
         login,
+        register,
         logout,
         isAuthenticated: !!user,
     };

@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import TenantService from '@/lib/api/tenants';
+import { useAuth } from '@/hooks/useAuth';
 
 interface Tenant {
     businessId: string;
@@ -16,6 +18,7 @@ interface Tenant {
 }
 
 export default function TenantsPage() {
+    const { user: currentUser } = useAuth();
     const [tenants, setTenants] = useState<Tenant[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -24,13 +27,17 @@ export default function TenantsPage() {
     const [statusFilter, setStatusFilter] = useState('ALL');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [formData, setFormData] = useState({
-        name: '',
+        businessName: '',
         domainType: 'pharmacy',
+        businessEmail: '',
         adminName: '',
         adminEmail: '',
-        adminPassword: ''
+        adminPassword: '',
+        phone: '',
+        address: ''
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
 
     useEffect(() => {
         fetchTenants();
@@ -42,8 +49,8 @@ export default function TenantsPage() {
             const response = await TenantService.getTenants(meta.page, meta.limit);
             // Filter locally for now as the server might not support status/search query params yet
             // If the server supports it, we should move it to the query params
-            setTenants(response.data);
-            setMeta(response.meta);
+            setTenants(response?.data || []);
+            setMeta(response?.meta || { total: 0, page: 1, limit: 10, totalPages: 1 });
             setError(null);
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to fetch tenants');
@@ -52,10 +59,11 @@ export default function TenantsPage() {
         }
     };
 
-    const filteredTenants = tenants.filter(t => {
-        const matchesSearch = t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            t.companyCode.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesStatus = statusFilter === 'ALL' || t.status.toUpperCase() === statusFilter.toUpperCase();
+    const filteredTenants = (tenants || []).filter(t => {
+        if (!t) return false;
+        const matchesSearch = (t.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (t.companyCode || '').toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesStatus = statusFilter === 'ALL' || (t.status || '').toUpperCase() === statusFilter.toUpperCase();
         return matchesSearch && matchesStatus;
     });
 
@@ -68,7 +76,16 @@ export default function TenantsPage() {
             window.alert('Sending payload: ' + JSON.stringify(formData));
             await TenantService.createTenant(formData);
             setIsCreateModalOpen(false);
-            setFormData({ name: '', domainType: 'pharmacy', adminName: '', adminEmail: '', adminPassword: '' });
+            setFormData({ 
+                businessName: '', 
+                domainType: 'pharmacy', 
+                businessEmail: '',
+                adminName: '', 
+                adminEmail: '', 
+                adminPassword: '',
+                phone: '',
+                address: ''
+            });
             fetchTenants();
         } catch (err: any) {
             console.error('Create tenant error:', err.response?.data || err);
@@ -115,6 +132,15 @@ export default function TenantsPage() {
         return val;
     };
 
+    const formatPlanName = (plan: any) => {
+        const val = renderValue(plan);
+        if (val === 'STARTER') return 'FREE';
+        if (val === 'GROWTH' || val === 'PRO') return 'BASIC';
+        if (val === 'ELITE') return 'PROFESSIONAL';
+        if (val === '-') return 'FREE';
+        return val;
+    };
+
     return (
         <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in slide-in-from-bottom-6 duration-1000 font-sans selection:bg-teal-100 selection:text-teal-900">
 
@@ -142,11 +168,23 @@ export default function TenantsPage() {
                         />
                     </div>
                     <button
-                        onClick={() => setIsCreateModalOpen(true)}
-                        className="px-8 py-4 bg-[#0F766E] text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-[#115E59] shadow-2xl shadow-teal-900/20 transition-all"
+                        onClick={() => fetchTenants()}
+                        disabled={loading}
+                        className="px-6 py-4 bg-[#F1F5F9] text-[#475569] rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-[#E2E8F0] transition-all disabled:opacity-50"
+                        title="Refresh List"
                     >
-                        Create Tenant
+                        <svg className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
                     </button>
+                    {currentUser?.platformRole !== 'SUPPORT_ADMIN' && (
+                        <button
+                            onClick={() => setIsCreateModalOpen(true)}
+                            className="px-8 py-4 bg-[#0F766E] text-white rounded-2xl text-[11px] font-black uppercase tracking-widest hover:bg-[#115E59] shadow-2xl shadow-teal-900/20 transition-all"
+                        >
+                            Create Tenant
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -221,7 +259,7 @@ export default function TenantsPage() {
                                     <td className="py-8 px-10">
                                         <div className="flex flex-col">
                                             <span className="text-sm font-black text-[#0F172A] tracking-tight">
-                                                {renderValue(tenant?.plan) === '-' ? 'NO PLAN' : renderValue(tenant?.plan)}
+                                                {formatPlanName(tenant?.plan)}
                                             </span>
                                             <span className={`text-[9px] font-bold uppercase tracking-widest mt-1 ${tenant?.isSubscriptionActive ? 'text-[#22C55E]' : 'text-red-500'}`}>
                                                 {tenant?.isSubscriptionActive ? 'ACTIVE SUBSCRIPTION' : 'INACTIVE'}
@@ -324,8 +362,8 @@ export default function TenantsPage() {
                                         <input
                                             required
                                             type="text"
-                                            value={formData.name}
-                                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                            value={formData.businessName}
+                                            onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
                                             placeholder="E.G. ABCD PHARMACY"
                                             className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] placeholder:opacity-30 transition-all"
                                         />
@@ -338,12 +376,47 @@ export default function TenantsPage() {
                                             className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
                                         >
                                             <option value="pharmacy">PHARMACY</option>
+                                            <option value="supermarket">SUPERMARKET</option>
                                             <option value="retail">RETAIL</option>
                                             <option value="warehouse">WAREHOUSE</option>
-                                            <option value="supermarket">SUPERMARKET</option>
                                             <option value="restaurant">RESTAURANT</option>
                                         </select>
                                     </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Business Email</label>
+                                        <input
+                                            required
+                                            type="email"
+                                            value={formData.businessEmail}
+                                            onChange={(e) => setFormData({ ...formData, businessEmail: e.target.value })}
+                                            placeholder="INFO@ABCD.COM"
+                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] placeholder:opacity-30 transition-all"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Phone Number</label>
+                                        <input
+                                            type="tel"
+                                            value={formData.phone}
+                                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                            placeholder="919876543210"
+                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] placeholder:opacity-30 transition-all"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Business Address</label>
+                                    <input
+                                        type="text"
+                                        value={formData.address}
+                                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                                        placeholder="123 STREET, CITY, COUNTRY"
+                                        className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] placeholder:opacity-30 transition-all"
+                                    />
                                 </div>
 
                                 <div className="space-y-2">
@@ -372,14 +445,27 @@ export default function TenantsPage() {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Admin Password</label>
-                                        <input
-                                            required
-                                            type="password"
-                                            value={formData.adminPassword}
-                                            onChange={(e) => setFormData({ ...formData, adminPassword: e.target.value })}
-                                            placeholder="••••••••"
-                                            className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] placeholder:opacity-30 transition-all"
-                                        />
+                                        <div className="relative group/pass">
+                                            <input
+                                                required
+                                                type={showPassword ? "text" : "password"}
+                                                value={formData.adminPassword}
+                                                onChange={(e) => setFormData({ ...formData, adminPassword: e.target.value })}
+                                                placeholder="••••••••"
+                                                className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] placeholder:opacity-30 transition-all pr-14"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPassword(!showPassword)}
+                                                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-[#475569] hover:text-[#0F766E] transition-colors"
+                                            >
+                                                {showPassword ? (
+                                                    <EyeOff className="w-5 h-5" strokeWidth={2.5} />
+                                                ) : (
+                                                    <Eye className="w-5 h-5" strokeWidth={2.5} />
+                                                )}
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
 

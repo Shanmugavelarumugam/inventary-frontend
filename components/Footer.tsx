@@ -1,7 +1,14 @@
+"use client";
+
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 
 export default function Footer() {
+  const pathname = usePathname();
+  
+  if (pathname !== '/') return null;
+
   return (
     <footer className="bg-white pt-20 pb-12 border-t border-slate-200">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">

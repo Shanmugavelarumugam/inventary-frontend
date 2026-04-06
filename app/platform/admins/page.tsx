@@ -1,11 +1,21 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAdmins, Admin } from '@/hooks/useAdmins';
 import { useAuth } from '@/hooks/useAuth';
 import ConfirmationModal from '@/components/ConfirmationModal';
 
 export default function PlatformStaffPage() {
+    const router = useRouter();
+    const { user: currentUser, loading: authLoading } = useAuth();
+
+    useEffect(() => {
+        if (!authLoading && currentUser && !['ROOT', 'PLATFORM_ADMIN'].includes(currentUser.platformRole || '')) {
+            router.push('/platform');
+        }
+    }, [currentUser, authLoading, router]);
+
     const {
         admins,
         loading,
@@ -18,8 +28,6 @@ export default function PlatformStaffPage() {
         resetPassword,
         deleteAdmin
     } = useAdmins();
-
-    const { user: currentUser } = useAuth();
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalMode, setModalMode] = useState<'create' | 'edit' | 'reset'>('create');
@@ -59,7 +67,8 @@ export default function PlatformStaffPage() {
 
     const openCreateModal = () => {
         setModalMode('create');
-        setFormData({ name: '', email: '', password: '', role: 'PLATFORM_ADMIN' });
+        const defaultRole = currentUser?.platformRole === 'PLATFORM_ADMIN' ? 'SUPPORT_ADMIN' : 'PLATFORM_ADMIN';
+        setFormData({ name: '', email: '', password: '', role: defaultRole });
         setFormError(null);
         setIsModalOpen(true);
     };
@@ -148,10 +157,16 @@ export default function PlatformStaffPage() {
         });
     };
 
-    const filteredAdmins = admins.filter((admin: Admin) =>
-        admin.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        admin.email.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filteredAdmins = (admins || []).filter((admin: Admin) => {
+        const matchesSearch = admin.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            admin.email.toLowerCase().includes(searchQuery.toLowerCase());
+
+        if (currentUser?.platformRole === 'PLATFORM_ADMIN') {
+            return matchesSearch && admin.platformRole === 'SUPPORT_ADMIN';
+        }
+
+        return matchesSearch;
+    });
 
     return (
         <div className="max-w-[1400px] mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000 font-sans selection:bg-teal-100 selection:text-teal-900">
@@ -297,13 +312,12 @@ export default function PlatformStaffPage() {
                                                 className="w-10 h-10 flex items-center justify-center bg-white text-[#475569] rounded-xl hover:bg-[#2DD4BF] hover:text-[#0F172A] transition-all shadow-lg hover:shadow-teal-900/10 border border-[#F1F5F9]"
                                                 title="Reset Password"
                                             >
-                                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(admin)}
-                                                disabled={admin.platformRole === 'ROOT' || admin.id === currentUser?.id}
-                                                className="w-10 h-10 flex items-center justify-center bg-white text-[#475569] rounded-xl hover:bg-[#EF4444] hover:text-white transition-all shadow-lg hover:shadow-red-900/20 border border-[#F1F5F9] disabled:opacity-10"
-                                                title="Remove Staff"
+                                                disabled={admin.platformRole === 'ROOT' || admin.id === currentUser?.id || currentUser?.platformRole === 'PLATFORM_ADMIN'}
+                                                className={`w-10 h-10 flex items-center justify-center bg-white text-[#475569] rounded-xl hover:bg-[#EF4444] hover:text-white transition-all shadow-lg hover:shadow-red-900/20 border border-[#F1F5F9] ${admin.platformRole === 'ROOT' || admin.id === currentUser?.id || currentUser?.platformRole === 'PLATFORM_ADMIN' ? 'opacity-10 cursor-not-allowed' : ''}`}
+                                                title={currentUser?.platformRole === 'PLATFORM_ADMIN' ? "Only ROOT can delete" : "Remove Staff"}
                                             >
                                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                             </button>
@@ -374,8 +388,9 @@ export default function PlatformStaffPage() {
                                                 </button>
                                                 <button
                                                     onClick={() => handleDelete(admin)}
-                                                    disabled={admin.platformRole === 'ROOT' || admin.id === currentUser?.id}
-                                                    className="w-10 h-10 flex items-center justify-center bg-[#F1F5F9] text-[#475569] rounded-xl hover:bg-[#EF4444] hover:text-white transition-all disabled:opacity-20"
+                                                    disabled={admin.platformRole === 'ROOT' || admin.id === currentUser?.id || currentUser?.platformRole === 'PLATFORM_ADMIN'}
+                                                    className={`w-10 h-10 flex items-center justify-center bg-[#F1F5F9] text-[#475569] rounded-xl hover:bg-[#EF4444] hover:text-white transition-all ${admin.platformRole === 'ROOT' || admin.id === currentUser?.id || currentUser?.platformRole === 'PLATFORM_ADMIN' ? 'opacity-20 cursor-not-allowed' : ''}`}
+                                                    title={currentUser?.platformRole === 'PLATFORM_ADMIN' ? "Only ROOT can delete" : "Remove Staff"}
                                                 >
                                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                                 </button>
@@ -437,17 +452,25 @@ export default function PlatformStaffPage() {
                                             placeholder="staff@example.com"
                                         />
                                     </div>
+
                                     {modalMode === 'create' && (
                                         <div className="space-y-3">
                                             <label className="block text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] ml-1">Role</label>
-                                            <select
-                                                value={formData.role}
-                                                onChange={e => setFormData({ ...formData, role: e.target.value })}
-                                                className="w-full px-6 py-5 bg-[#F1F5F9] border border-transparent rounded-[24px] focus:bg-white focus:border-[#0F766E] transition-all font-black text-[#0F172A] outline-none appearance-none tracking-widest text-[11px] uppercase"
-                                            >
-                                                <option value="PLATFORM_ADMIN">PLATFORM ADMIN</option>
-                                                <option value="SUPPORT_ADMIN">SUPPORT ADMIN</option>
-                                            </select>
+                                            {currentUser?.platformRole === 'PLATFORM_ADMIN' ? (
+                                                <div className="w-full px-6 py-5 bg-[#F1F5F9]/50 border border-transparent rounded-[24px] font-black text-[#0F766E] tracking-widest text-[11px] uppercase flex items-center">
+                                                    <span className="w-2 h-2 bg-[#0F766E] rounded-full mr-3 animate-pulse"></span>
+                                                    SUPPORT ADMIN
+                                                </div>
+                                            ) : (
+                                                <select
+                                                    value={formData.role}
+                                                    onChange={e => setFormData({ ...formData, role: e.target.value })}
+                                                    className="w-full px-6 py-5 bg-[#F1F5F9] border border-transparent rounded-[24px] focus:bg-white focus:border-[#0F766E] transition-all font-black text-[#0F172A] outline-none appearance-none tracking-widest text-[11px] uppercase"
+                                                >
+                                                    <option value="PLATFORM_ADMIN">PLATFORM ADMIN</option>
+                                                    <option value="SUPPORT_ADMIN">SUPPORT ADMIN</option>
+                                                </select>
+                                            )}
                                         </div>
                                     )}
                                 </>

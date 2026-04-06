@@ -38,9 +38,9 @@ export default function AuditLogsPage() {
                 userEmail: debouncedEmail || undefined,
                 action: action || undefined,
             });
-            setLogs(response.data);
-            setTotalPages(response.totalPages);
-            setTotal(response.total);
+            setLogs(response?.data || []);
+            setTotalPages(response?.totalPages || 1);
+            setTotal(response?.total || 0);
             setError(null);
         } catch (err: any) {
             setError(err.toString());

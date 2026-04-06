@@ -12,6 +12,8 @@ export interface PlanFeatures {
 export interface PlanLimits {
     maxUsers?: number;
     maxProducts?: number;
+    maxBranches?: number;
+    maxInvoices?: number;
     [key: string]: number | undefined;
 }
 

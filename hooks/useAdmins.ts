@@ -31,7 +31,7 @@ export const useAdmins = () => {
         setError(null);
         try {
             const response = await api.get<AdminResponse>('/platform/admins');
-            setAdmins(response.data.data);
+            setAdmins(response?.data?.data || []);
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to fetch admins');
         } finally {

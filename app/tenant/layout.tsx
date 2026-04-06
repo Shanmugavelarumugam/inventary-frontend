@@ -39,19 +39,14 @@ export default function TenantLayout({
     }
 
     return (
-        <div className="flex h-screen bg-[#011916] overflow-hidden selection:bg-[#0F766E]/30 selection:text-white dark">
-            {/* Dedicated Tenant Sidebar */}
+        <div className="flex h-screen overflow-hidden bg-[#F1F5F9] selection:bg-teal-100 selection:text-teal-900">
             <TenantSidebar />
-
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-                {/* Tenant Header */}
+            <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 <TenantHeader user={user} />
-
-                {/* Content Area */}
-                <main className="flex-1 overflow-y-auto p-10 scroll-smooth">
+                <div className="flex-1 overflow-y-auto p-10 scroll-smooth">
                     {children}
-                </main>
-            </div>
+                </div>
+            </main>
         </div>
     );
 }

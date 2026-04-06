@@ -4,22 +4,14 @@ import type { NextRequest } from 'next/server';
 export default function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
-    // Proxy /api requests to the backend server (Bypass CORS and collision)
-    if (pathname.startsWith('/api')) {
-        const targetPath = pathname.replace(/^\/api/, '');
-        const targetUrl = new URL(`http://localhost:3000${targetPath}`, request.url);
-        // Preserve query parameters
+    // Proxy /api and /auth requests to the backend server (on port 3001)
+    if (pathname.startsWith('/api') || pathname.startsWith('/auth')) {
+        // Ensure backend always sees the /api prefix
+        const backendPath = pathname.startsWith('/api') ? pathname : `/api${pathname}`;
+        const targetUrl = new URL(`http://localhost:3005${backendPath}`, request.url);
+        
         targetUrl.search = request.nextUrl.search;
         return NextResponse.rewrite(targetUrl, {
-            request: {
-                headers: new Headers(request.headers),
-            },
-        });
-    }
-
-    // Proxy /auth requests (fallback for direct calls)
-    if (pathname.startsWith('/auth')) {
-        return NextResponse.rewrite(new URL(`http://localhost:3000${pathname}`, request.url), {
             request: {
                 headers: new Headers(request.headers),
             },
