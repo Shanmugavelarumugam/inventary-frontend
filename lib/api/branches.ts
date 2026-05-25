@@ -1,71 +1,89 @@
 import api from './axios';
 
-export enum TransferStatus {
-    DRAFT = 'DRAFT',
-    PENDING = 'PENDING',
-    SHIPPED = 'SHIPPED',
-    RECEIVED = 'RECEIVED',
-    CANCELLED = 'CANCELLED',
+export enum BranchType {
+  STORE = 'STORE',
+  WAREHOUSE = 'WAREHOUSE',
+  OUTLET = 'OUTLET',
+  KITCHEN = 'KITCHEN',
+  COUNTER = 'COUNTER',
+}
+
+export enum BranchStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
 }
 
 export interface Branch {
-    id: string;
-    name: string;
-    location: string;
+  id: string;
+  name: string;
+  code: string;
+  address: string;
+  city: string;
+  phone: string;
+  type: BranchType;
+  status: BranchStatus;
+  openingDate: string;
+  managerUserId?: string;
+  manager?: {
+      id: string;
+      name: string;
+  };
+  createdAt: string;
 }
 
-export interface StockTransferItem {
+export interface PerformanceStats {
+    totalBranches: number;
+    topBranch: string;
+    branchSales?: { name: string; sales: number }[];
+    globalRevenue?: number;
+    stockValuation?: number;
+}
+
+export interface BranchInventoryItem {
     id: string;
-    productId: string;
-    product?: { name: string; sku: string };
     quantity: number;
-}
-
-export interface StockTransfer {
-    id: string;
-    fromBranchId: string;
-    fromBranch?: Branch;
-    toBranchId: string;
-    toBranch?: Branch;
-    transferDate: string;
-    status: TransferStatus;
-    notes: string;
-    items: StockTransferItem[];
-    createdAt: string;
+    product?: {
+        name: string;
+        sku: string;
+        category?: string;
+    };
 }
 
 const BranchesService = {
-    // Branches
-    getBranches: async (): Promise<Branch[]> => {
-        const response = await api.get('/branches');
-        return response.data;
-    },
+  getBranches: async (): Promise<Branch[]> => {
+    const response = await api.get('/tenant/branches');
+    return response.data;
+  },
 
-    createBranch: async (data: Partial<Branch>): Promise<Branch> => {
-        const response = await api.post('/branches', data);
-        return response.data;
-    },
+  getBranch: async (id: string): Promise<Branch> => {
+    const response = await api.get(`/tenant/branches/${id}`);
+    return response.data;
+  },
 
-    // Transfers
-    getTransfers: async (): Promise<StockTransfer[]> => {
-        const response = await api.get('/branches/transfers');
-        return response.data;
-    },
+  createBranch: async (data: Partial<Branch>): Promise<Branch> => {
+    const response = await api.post('/tenant/branches', data);
+    return response.data;
+  },
 
-    initiateTransfer: async (data: {
-        fromBranchId: string;
-        toBranchId: string;
-        items: { productId: string; quantity: number }[];
-        notes?: string;
-    }): Promise<StockTransfer> => {
-        const response = await api.post('/branches/transfers/initiate', data);
-        return response.data;
-    },
+  updateBranch: async (id: string, data: Partial<Branch>): Promise<Branch> => {
+    const response = await api.patch(`/tenant/branches/${id}`, data);
+    return response.data;
+  },
 
-    receiveTransfer: async (id: string): Promise<StockTransfer> => {
-        const response = await api.patch(`/branches/transfers/${id}/receive`);
-        return response.data;
-    },
+  getInventory: async (id: string): Promise<BranchInventoryItem[]> => {
+    const response = await api.get(`/tenant/branches/${id}/inventory`);
+    return response.data;
+  },
+
+  assignUser: async (id: string, userId: string): Promise<Record<string, unknown>> => {
+    const response = await api.post(`/tenant/branches/${id}/assign`, { userId });
+    return response.data;
+  },
+
+  getPerformance: async (): Promise<PerformanceStats> => {
+    const response = await api.get('/tenant/branches/performance');
+    return response.data;
+  },
 };
 
 export default BranchesService;

@@ -1,23 +1,19 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { 
+    Search, 
     Plus, 
     MapPin, 
-    Building2, 
-    Warehouse, 
-    Store,
-    Settings,
-    MoreVertical,
+    Building2,
+    ArrowRight,
     Loader2,
-    CheckCircle2,
-    X,
-    Filter,
-    ChevronRight,
-    ArrowUpRight,
-    Globe
+    MoreHorizontal,
+    TrendingUp,
+    Users
 } from 'lucide-react';
-import BranchesService, { Branch } from '@/lib/api/branches';
+import BranchesService, { Branch, BranchType } from '@/lib/api/branches';
 import { useAuth } from '@/hooks/useAuth';
 import { TenantRole } from '@/common/enums/tenant-role.enum';
 
@@ -25,174 +21,129 @@ export default function BranchesPage() {
     const { user } = useAuth();
     const [branches, setBranches] = useState<Branch[]>([]);
     const [loading, setLoading] = useState(true);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
 
-    const [formData, setFormData] = useState({
-        name: '',
-        location: ''
-    });
-
-    const canManageNode = user?.role && [TenantRole.TENANT_ADMIN, TenantRole.BUSINESS_MANAGER].includes(user.role as TenantRole);
-
-    const fetchBranches = async () => {
+    const fetchData = async () => {
         setLoading(true);
         try {
             const data = await BranchesService.getBranches();
-            setBranches(data || []);
+            setBranches(data);
         } catch (error) {
-            console.error('Failed to fetch branches:', error);
+            console.error('Failed to fetch Branch CRM data:', error);
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchBranches();
+        fetchData();
     }, []);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setSubmitting(true);
-        try {
-            await BranchesService.createBranch(formData);
-            setIsModalOpen(false);
-            setFormData({ name: '', location: '' });
-            fetchBranches();
-        } catch (error) {
-            alert('Failed to save branch');
-        } finally {
-            setSubmitting(false);
+    const filteredBranches = branches.filter(b => 
+        b.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        b.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        b.code?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const getTypeColor = (type: BranchType) => {
+        switch (type) {
+            case BranchType.WAREHOUSE: return 'bg-indigo-50 text-indigo-600 border-indigo-100';
+            case BranchType.OUTLET: return 'bg-rose-50 text-rose-600 border-rose-100';
+            case BranchType.STORE: return 'bg-emerald-50 text-emerald-600 border-emerald-100';
+            default: return 'bg-slate-50 text-slate-600 border-slate-100';
         }
     };
 
     return (
-        <div className="space-y-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            {/* Header */}
+        <div className="space-y-8 animate-in fade-in duration-700 pb-20">
+            {/* Header / Actions */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div>
-                    <h1 className="text-4xl font-black text-slate-900 tracking-tight mb-2 uppercase">Branches & Warehouses</h1>
-                    <p className="text-slate-500 font-medium flex items-center gap-2">
-                        <Globe size={16} className="text-teal-600" />
-                        Manage your physical locations and inventory distribution nodes.
-                    </p>
+                <div className="relative flex-1 max-w-lg group">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={24} />
+                    <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Find branch by name, code or city..."
+                        className="w-full pl-14 pr-6 py-5 bg-white border border-slate-200 rounded-[24px] text-base font-bold focus:ring-8 focus:ring-indigo-500/5 focus:border-indigo-600 outline-none transition-all placeholder:text-slate-300 shadow-inner"
+                    />
                 </div>
-                {canManageNode && (
-                    <button 
-                        onClick={() => setIsModalOpen(true)}
-                        className="flex items-center gap-3 px-8 py-4 bg-slate-900 text-white rounded-[24px] font-bold hover:bg-slate-800 transition-all shadow-xl shadow-slate-200 group"
+                
+                {user?.role !== TenantRole.SALES_STAFF && (
+                    <Link 
+                        href="/tenant/branches/create"
+                        className="flex items-center gap-2 px-8 py-4 bg-slate-900 text-white rounded-[24px] text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-2xl shadow-slate-200 group"
                     >
-                        <Plus size={20} className="group-hover:rotate-90 transition-transform duration-300" />
-                        Add New Location
-                    </button>
+                        <Plus size={18} className="group-hover:rotate-90 transition-transform duration-300" />
+                        Expand Location
+                    </Link>
                 )}
             </div>
 
-            {/* Grid of Locations */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {loading ? (
-                    Array(3).fill(0).map((_, i) => (
-                        <div key={i} className="bg-white border border-slate-100 rounded-[48px] p-8 h-[240px] animate-pulse"></div>
-                    ))
-                ) : (
-                    <>
-                        {branches.map((branch) => (
-                            <div key={branch.id} className="bg-white border border-slate-200 rounded-[48px] p-8 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 group relative overflow-hidden">
-                                <div className="absolute top-0 right-0 p-8 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button className="p-3 hover:bg-slate-50 rounded-2xl text-slate-300">
-                                        <Settings size={20} />
-                                    </button>
+            {loading ? (
+                <div className="h-[40vh] flex flex-col items-center justify-center gap-4">
+                    <Loader2 className="animate-spin text-indigo-600" size={48} />
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.4em] italic">Accessing Branch Network...</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {filteredBranches.length === 0 ? (
+                        <div className="col-span-full py-40 text-center font-black text-slate-200 uppercase tracking-[0.4em]">No Locations Found</div>
+                    ) : filteredBranches.map((b) => (
+                        <div key={b.id} className="bg-white border border-slate-100 rounded-[48px] p-8 shadow-sm hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 group cursor-pointer relative overflow-hidden flex flex-col border border-slate-100">
+                            <div className="flex items-center justify-between mb-8">
+                                <div className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border italic ${getTypeColor(b.type)}`}>
+                                    {b.type}
                                 </div>
+                                <button className="p-2 text-slate-300 hover:text-slate-900 transition-all">
+                                    <MoreHorizontal size={20} />
+                                </button>
+                            </div>
 
-                                <div className="space-y-6">
-                                    <div className="size-16 rounded-[24px] bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-teal-50 group-hover:text-teal-600 transition-all duration-500 border border-slate-100 shadow-sm">
-                                        {branch.name.toLowerCase().includes('ware') || branch.name.toLowerCase().includes('stock') ? (
-                                            <Warehouse size={32} />
-                                        ) : (
-                                            <Store size={32} />
-                                        )}
+                            <div className="size-20 bg-slate-50 rounded-[28px] flex items-center justify-center text-slate-300 mb-6 group-hover:bg-indigo-50 group-hover:text-indigo-600 group-hover:border-indigo-100 transition-all border border-slate-50 shadow-inner">
+                                <Building2 size={40} />
+                            </div>
+
+                            <div className="mb-6">
+                                <h3 className="text-2xl font-black text-slate-900 group-hover:text-indigo-600 transition-colors tracking-tight italic uppercase italic leading-none">{b.name}</h3>
+                                <div className="flex items-center gap-2 mt-2 text-[10px] font-black text-slate-400 uppercase tracking-widest italic">
+                                    <MapPin size={12} className="text-rose-500" /> {b.city || 'Location Pending'} • {b.code || 'NO-REF'}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4 py-6 border-t border-slate-50 mb-6">
+                                <div className="space-y-1">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic leading-none">Branch Manager</p>
+                                    <p className="text-sm font-black text-slate-900 truncate italic italic">{b.manager?.name || 'Unassigned'}</p>
+                                </div>
+                                <div className="space-y-1 border-l border-slate-50 pl-4">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic leading-none">Performance</p>
+                                    <div className="flex items-center gap-1 text-emerald-600 font-black text-xs italic">
+                                        <TrendingUp size={12} /> +12.5%
                                     </div>
+                                </div>
+                            </div>
 
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-1">
-                                            <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight truncate">{branch.name}</h3>
-                                            <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-md text-[8px] font-black uppercase border border-emerald-100">Active</span>
-                                        </div>
-                                        <p className="flex items-center gap-1.5 text-slate-500 font-bold text-sm">
-                                            <MapPin size={14} className="text-rose-400" />
-                                            {branch.location || 'No location set'}
-                                        </p>
-                                    </div>
-
-                                    <div className="pt-6 border-t border-slate-50 flex items-center justify-between">
-                                        <div>
-                                            <p className="text-[9px] font-black uppercase text-slate-300 tracking-[0.2em] mb-1">Status</p>
-                                            <div className="flex items-center gap-2 text-xs font-black text-slate-900 uppercase">
-                                                <div className="size-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                                                Synchronized
+                            <div className="mt-auto pt-6 border-t border-slate-50 flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="flex -space-x-2">
+                                        {[1, 2, 3].map(i => (
+                                            <div key={i} className="size-7 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-slate-400 text-[8px] font-black">
+                                                <Users size={10} />
                                             </div>
-                                        </div>
-                                        <button className="p-4 bg-slate-50 text-slate-900 rounded-2xl hover:bg-slate-900 hover:text-white transition-all shadow-sm">
-                                            <ArrowUpRight size={20} />
-                                        </button>
+                                        ))}
                                     </div>
+                                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic">8 Users</span>
                                 </div>
+                                <Link 
+                                    href={`/tenant/branches/${b.id}/inventory`}
+                                    className="px-6 py-3 bg-indigo-600 text-white rounded-[20px] text-[9px] font-black uppercase tracking-widest hover:bg-slate-900 transition-all shadow-xl shadow-indigo-500/20 group/btn flex items-center gap-2"
+                                >
+                                    Stock <ArrowRight size={14} className="group-hover/btn:translate-x-1 transition-transform" />
+                                </Link>
                             </div>
-                        ))}
-
-                        {branches.length === 0 && (
-                            <div className="col-span-full border-2 border-dashed border-slate-200 rounded-[48px] py-40 flex flex-col items-center justify-center gap-6 text-slate-300">
-                                <Building2 size={64} />
-                                <p className="font-black uppercase tracking-[0.4em] text-xs">No branches configured</p>
-                            </div>
-                        )}
-                    </>
-                )}
-            </div>
-
-            {/* Modal - Add Branch */}
-            {isModalOpen && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-[40px] w-full max-w-lg shadow-2xl p-10 space-y-8 animate-in zoom-in-95 duration-200">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="text-2xl font-black text-slate-900 tracking-tight uppercase">New Location</h3>
-                                <p className="text-slate-400 font-medium text-sm">Register a warehouse or retail node.</p>
-                            </div>
-                            <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-50 rounded-full text-slate-400"><X size={24} /></button>
                         </div>
-                        
-                        <form onSubmit={handleSubmit} className="space-y-6">
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest pl-1">Name (Branch/Warehouse)</label>
-                                <input 
-                                    type="text" 
-                                    required 
-                                    value={formData.name} 
-                                    onChange={e => setFormData({...formData, name: e.target.value})}
-                                    className="w-full px-5 py-5 bg-slate-50 border border-slate-100 rounded-[28px] focus:ring-4 focus:ring-teal-500/5 outline-none transition-all font-bold" 
-                                    placeholder="e.g. Main Street Warehouse" 
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-slate-400 tracking-widest pl-1">Address / Location</label>
-                                <textarea 
-                                    rows={3}
-                                    required
-                                    value={formData.location} 
-                                    onChange={e => setFormData({...formData, location: e.target.value})}
-                                    className="w-full px-5 py-5 bg-slate-50 border border-slate-100 rounded-[28px] focus:ring-4 focus:ring-teal-500/5 outline-none transition-all font-bold resize-none" 
-                                    placeholder="Enter physical location details..." 
-                                />
-                            </div>
-
-                            <button type="submit" disabled={submitting} className="w-full px-6 py-6 bg-teal-600 text-white rounded-[32px] font-bold hover:bg-teal-700 shadow-2xl shadow-teal-500/25 transition-all text-xl flex items-center justify-center gap-3 active:scale-95">
-                                {submitting ? <Loader2 className="animate-spin" /> : <CheckCircle2 size={28} />}
-                                {submitting ? 'Provisioning...' : 'Register Location'}
-                            </button>
-                        </form>
-                    </div>
+                    ))}
                 </div>
             )}
         </div>

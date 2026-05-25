@@ -3,9 +3,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import SupportService, { SupportTicket, TicketStatus, TicketPriority } from '@/lib/api/support';
 import {
-    Plus, Send, Clock, MessageSquare, AlertCircle,
-    CheckCircle2, ChevronRight, X, Shield, Layout,
-    Filter, Search, ArrowLeft
+    Plus, Send, MessageSquare, AlertCircle,
+    Shield, Search, X, ChevronRight
 } from 'lucide-react';
 
 export default function TenantSupportPage() {
@@ -45,11 +44,12 @@ export default function TenantSupportPage() {
         } finally {
             setLoading(false);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedTicket?.id]);
 
     useEffect(() => {
         fetchMyTickets();
-    }, []);
+    }, [fetchMyTickets]);
 
     useEffect(() => {
         scrollToBottom();
@@ -74,6 +74,7 @@ export default function TenantSupportPage() {
             fetchMyTickets();
             handleSelectTicket(created.id);
         } catch (err) {
+            console.error('Failed to create ticket:', err);
             alert('Failed to create ticket');
         } finally {
             setSubmitting(false);
@@ -89,6 +90,7 @@ export default function TenantSupportPage() {
             const details = await SupportService.getTenantTicketDetails(selectedTicket.id);
             setSelectedTicket(details);
         } catch (err) {
+            console.error('Failed to send reply:', err);
             alert('Failed to send reply');
         } finally {
             setSubmitting(false);
@@ -329,7 +331,7 @@ export default function TenantSupportPage() {
                                     <select
                                         className="w-full bg-slate-50 border-none rounded-2xl py-4 px-6 text-sm font-bold focus:ring-2 focus:ring-teal-500/20 appearance-none"
                                         value={newTicket.priority}
-                                        onChange={e => setNewTicket({ ...newTicket, priority: e.target.value as any })}
+                                        onChange={e => setNewTicket({ ...newTicket, priority: e.target.value as TicketPriority })}
                                     >
                                         <option value="LOW">Low - No rush</option>
                                         <option value="MEDIUM">Medium - Normal</option>

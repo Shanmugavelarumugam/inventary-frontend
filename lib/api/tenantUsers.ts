@@ -31,12 +31,12 @@ export const tenantUsersApi = {
     return response.data;
   },
 
-  createUser: async (data: any) => {
+  createUser: async (data: Omit<TenantUser, 'id' | 'isActive'> & { password?: string }) => {
     const response = await api.post('/users', data);
     return response.data;
   },
 
-  updateUser: async (id: string, data: any) => {
+  updateUser: async (id: string, data: Partial<TenantUser>) => {
     const response = await api.patch(`/users/${id}`, data);
     return response.data;
   },

@@ -14,6 +14,15 @@ export enum PaymentMethod {
     CREDIT = 'CREDIT',
 }
 
+export enum SalesOrderStatus {
+    PENDING = 'PENDING',
+    CONFIRMED = 'CONFIRMED',
+    PREPARING = 'PREPARING',
+    READY = 'READY',
+    DELIVERED = 'DELIVERED',
+    CANCELLED = 'CANCELLED',
+}
+
 export interface Customer {
     id: string;
     name: string;
@@ -49,6 +58,27 @@ export interface Invoice {
     createdAt: string;
 }
 
+export interface SalesOrder {
+    id: string;
+    orderNumber: string;
+    customerId: string;
+    customer?: Customer;
+    status: SalesOrderStatus;
+    totalAmount: number;
+    createdAt: string;
+}
+
+export interface SalesAnalytics {
+    totalRevenue?: number;
+    orderCount: number;
+    averageOrderValue?: number;
+    revenueByDay?: { date: string; amount: number }[];
+    dailySales: number;
+    paymentModeSplit: Record<string, number>;
+    salesTrend?: { name: string; value: number }[];
+    categoryData?: { name: string; value: number }[];
+}
+
 const SalesService = {
     // Customers
     getCustomers: async (): Promise<Customer[]> => {
@@ -72,8 +102,38 @@ const SalesService = {
         paymentMethod: PaymentMethod;
         items: { productId: string; quantity: number; unitPrice: number; taxRate?: number }[];
         discountAmount?: number;
+        source?: string;
+        orderId?: string;
     }): Promise<Invoice> => {
         const response = await api.post('/tenant/sales/invoices', data);
+        return response.data;
+    },
+
+    // Orders
+    getOrders: async (): Promise<SalesOrder[]> => {
+        const response = await api.get('/tenant/sales/orders');
+        return response.data;
+    },
+
+    updateOrderStatus: async (id: string, status: SalesOrderStatus): Promise<SalesOrder> => {
+        const response = await api.patch(`/tenant/sales/orders/${id}/status`, { status });
+        return response.data;
+    },
+
+    // Returns
+    processReturn: async (data: {
+        invoiceId: string;
+        reason: string;
+        refundAmount: number;
+        items: { productId: string; quantity: number }[];
+    }): Promise<unknown> => {
+        const response = await api.post('/tenant/sales/returns', data);
+        return response.data;
+    },
+
+    // Analytics
+    getAnalytics: async (): Promise<SalesAnalytics> => {
+        const response = await api.get('/tenant/sales/analytics');
         return response.data;
     },
 };

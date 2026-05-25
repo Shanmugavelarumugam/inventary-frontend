@@ -1,17 +1,10 @@
 "use client";
 
 import React from 'react';
-import {
-    Search,
-    Bell,
-    Sun,
-    HelpCircle,
-    Settings,
-    User as UserIcon,
-    ChevronDown
-} from 'lucide-react';
+import Image from 'next/image';
+import { User } from '@/hooks/useAuth';
 
-export default function TenantHeader({ user }: { user: any }) {
+export default function TenantHeader({ user }: { user: User | null }) {
     return (
         <header className="h-28 px-12 bg-white border-b border-[#E2E8F0] flex items-center justify-between relative z-10">
             <div>
@@ -46,7 +39,7 @@ export default function TenantHeader({ user }: { user: any }) {
                             <span className="text-[9px] font-black text-[#0F766E] uppercase tracking-widest leading-none mt-1">Tenant Admin</span>
                         </div>
                         <div className="w-12 h-12 bg-[#F1F5F9] rounded-2xl border-2 border-white overflow-hidden shadow-2xl shadow-teal-900/10 transition-transform group-hover:scale-110">
-                            <img src={`https://ui-avatars.com/api/?name=${user?.name || 'Viewer'}&background=0F766E&color=fff`} alt="User" className="w-full h-full object-cover" />
+                            <Image src={`https://ui-avatars.com/api/?name=${user?.name || 'Viewer'}&background=0F766E&color=fff`} alt="User" className="w-full h-full object-cover" width={48} height={48} unoptimized />
                         </div>
                     </div>
                 </div>

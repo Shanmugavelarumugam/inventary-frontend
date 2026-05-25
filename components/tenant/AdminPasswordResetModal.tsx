@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { X, Lock, Key, Loader2, ShieldAlert } from 'lucide-react';
+import { Lock, Key, Loader2, ShieldAlert } from 'lucide-react';
 
 interface AdminPasswordResetModalProps {
   isOpen: boolean;
@@ -34,8 +34,9 @@ export default function AdminPasswordResetModal({ isOpen, onClose, onSubmit, use
         setSuccess(false);
         setNewPassword('');
       }, 2000);
-    } catch (err: any) {
-      setError(err || 'Failed to reset password');
+    } catch (err: unknown) {
+      const errorStr = typeof err === 'string' ? err : (err as { message?: string })?.message || 'Failed to reset password';
+      setError(errorStr);
     } finally {
       setIsSubmitting(false);
     }

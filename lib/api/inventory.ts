@@ -100,8 +100,18 @@ export interface CreateProductData extends Partial<Omit<Product, 'id' | 'created
 }
 
 const InventoryService = {
-    getProducts: async (search?: string): Promise<Product[]> => {
-        const response = await api.get('/tenant/products', { params: { search } });
+    getProducts: async (params: {
+        search?: string,
+        categoryId?: string,
+        brandId?: string,
+        minStock?: boolean,
+        outOfStock?: boolean,
+        page?: number,
+        limit?: number,
+        sortBy?: string,
+        sortOrder?: 'ASC' | 'DESC'
+    } = {}): Promise<{ items: Product[], meta: { totalItems: number; itemCount: number; itemsPerPage: number; totalPages: number; currentPage: number; } }> => {
+        const response = await api.get('/tenant/products', { params });
         return response.data;
     },
 
@@ -134,6 +144,10 @@ const InventoryService = {
         await api.delete(`/tenant/products/${id}`);
     },
 
+    bulkImport: async (products: Partial<Product>[]): Promise<void> => {
+        await api.post('/tenant/products/bulk-import', products);
+    },
+
     // Stock Movements
     getStockMovements: async (productId?: string): Promise<StockMovement[]> => {
         const response = await api.get('/tenant/inventory/movements', { params: { productId } });
@@ -147,7 +161,12 @@ const InventoryService = {
         reason?: string, 
         reference?: string 
     }): Promise<StockMovement> => {
-        const response = await api.post('/inventory/movements/adjust', data);
+        const response = await api.post('/tenant/inventory/movements/adjust', data);
+        return response.data;
+    },
+
+    verifyIntegrity: async (): Promise<{ isValid: boolean, totalChecked: number, verifiedAt: string }> => {
+        const response = await api.get('/tenant/inventory/movements/verify-integrity');
         return response.data;
     },
 
@@ -181,6 +200,15 @@ const InventoryService = {
         return response.data;
     },
 
+    updateUnit: async (id: string, data: { name?: string; shortName?: string }): Promise<Unit> => {
+        const response = await api.patch(`/tenant/products/units/${id}`, data);
+        return response.data;
+    },
+
+    deleteUnit: async (id: string): Promise<void> => {
+        await api.delete(`/tenant/products/units/${id}`);
+    },
+
     getBrands: async (): Promise<Brand[]> => {
         const response = await api.get('/tenant/products/brands');
         return response.data;
@@ -189,6 +217,15 @@ const InventoryService = {
     createBrand: async (name: string): Promise<Brand> => {
         const response = await api.post('/tenant/products/brands', { name });
         return response.data;
+    },
+
+    updateBrand: async (id: string, data: { name: string }): Promise<Brand> => {
+        const response = await api.patch(`/tenant/products/brands/${id}`, data);
+        return response.data;
+    },
+
+    deleteBrand: async (id: string): Promise<void> => {
+        await api.delete(`/tenant/products/brands/${id}`);
     }
 };
 

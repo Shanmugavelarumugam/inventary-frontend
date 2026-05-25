@@ -37,8 +37,9 @@ export default function TenantLoginPage() {
         try {
             await login(email, password, companyCode);
             router.push('/tenant/dashboard');
-        } catch (err: any) {
-            setError(err || 'Login failed. Please check your credentials and company ID.');
+        } catch (err: unknown) {
+            const errorMessage = typeof err === 'string' ? err : (err as Error)?.message || 'Login failed. Please check your credentials and company ID.';
+            setError(errorMessage);
         } finally {
             setIsLoading(false);
         }

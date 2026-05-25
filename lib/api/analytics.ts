@@ -8,8 +8,14 @@ export interface TenantStats {
   todaySales: number;
   monthlySales: number;
   totalOrders: number;
-  salesTrend: { date: string; amount: number }[];
+  salesTrend: { date: string; amount: number; orders: number }[];
   topProducts: { name: string; totalSold: number }[];
+  growth: {
+    sales: number;
+    monthly: number;
+    orders: number;
+  };
+  insights: string[];
 }
 
 export interface AdvancedStats {
@@ -20,6 +26,19 @@ export interface AdvancedStats {
 export interface SalesTrendItem {
     month: string;
     value: number;
+}
+
+export interface DomainWidget {
+  id: string;
+  title: string;
+  message: string;
+}
+
+export interface InventorySummary {
+  totalProducts: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  inventoryGrowth: number;
 }
 
 export interface RecentActivity {
@@ -48,6 +67,26 @@ const AnalyticsService = {
 
   getSalesTrend: async (): Promise<SalesTrendItem[]> => {
     const response = await api.get('/tenant/dashboard/sales-overview');
+    return response.data;
+  },
+
+  getDomainWidgets: async (): Promise<DomainWidget[]> => {
+    const response = await api.get('/tenant/dashboard/domain-widgets');
+    return response.data;
+  },
+
+  getInventorySummary: async (): Promise<InventorySummary> => {
+    const response = await api.get('/tenant/dashboard/inventory-summary');
+    return response.data;
+  },
+
+  getSystemHealth: async (): Promise<{ status: string; timestamp: string }> => {
+    const response = await api.get('/tenant/dashboard/health');
+    return response.data;
+  },
+
+  getModuleStatus: async (): Promise<Record<string, string>> => {
+    const response = await api.get('/tenant/dashboard/modules');
     return response.data;
   }
 };

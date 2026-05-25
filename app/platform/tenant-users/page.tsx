@@ -4,9 +4,29 @@ import React, { useState, useEffect } from 'react';
 import TenantService from '@/lib/api/tenants';
 import PlatformTenantUserService from '@/lib/api/platformTenantUsers';
 
+interface Tenant {
+    id: string;
+    name: string;
+    companyCode?: string;
+}
+
+interface Role {
+    id: string;
+    name: string;
+}
+
+interface TenantUser {
+    id: string;
+    name: string;
+    email: string;
+    isActive: boolean;
+    business?: Tenant;
+    role?: Role | string;
+}
+
 export default function TenantUsersSupportPage() {
-    const [users, setUsers] = useState<any[]>([]);
-    const [tenants, setTenants] = useState<any[]>([]);
+    const [users, setUsers] = useState<TenantUser[]>([]);
+    const [tenants, setTenants] = useState<Tenant[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -26,9 +46,9 @@ export default function TenantUsersSupportPage() {
     const [isResetModalOpen, setIsResetModalOpen] = useState(false);
     
     // Role state for create form
-    const [roles, setRoles] = useState<any[]>([]);
+    const [roles, setRoles] = useState<Role[]>([]);
     
-    const [selectedUser, setSelectedUser] = useState<any>(null);
+    const [selectedUser, setSelectedUser] = useState<TenantUser | null>(null);
     const [newPassword, setNewPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -40,10 +60,6 @@ export default function TenantUsersSupportPage() {
         password: '',
         roleId: ''
     });
-
-    useEffect(() => {
-        fetchUsers();
-    }, [meta.page, statusFilter, businessFilter]);
 
     useEffect(() => {
         fetchTenants();
@@ -59,7 +75,7 @@ export default function TenantUsersSupportPage() {
         try {
             const response = await TenantService.getRoles(businessId);
             setRoles(response.data || []);
-        } catch (err) {
+        } catch (err: unknown) {
             console.error('Failed to fetch roles:', err);
             setRoles([]);
         }
@@ -73,12 +89,12 @@ export default function TenantUsersSupportPage() {
         try {
             const response = await TenantService.getTenants(1, 100);
             setTenants(response?.data || []);
-        } catch (err) {
+        } catch (err: unknown) {
             console.error("Failed to fetch tenants for selector", err);
         }
     };
 
-    const fetchUsers = async () => {
+    const fetchUsers = React.useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
@@ -91,15 +107,18 @@ export default function TenantUsersSupportPage() {
             });
             setUsers(response?.data || []);
             setMeta(prev => ({ ...prev, total: response?.pagination?.total || 0 }));
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to fetch users.');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setError(error.response?.data?.message || 'Failed to fetch users.');
             setUsers([]);
         } finally {
             setLoading(false);
         }
-    };
-
-
+    }, [meta.page, meta.limit, searchQuery, statusFilter, businessFilter]);
+    
+    useEffect(() => {
+        fetchUsers();
+    }, [fetchUsers]);
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault();
         setMeta(prev => ({ ...prev, page: 1 }));
@@ -122,8 +141,9 @@ export default function TenantUsersSupportPage() {
             setFormData({ businessId: '', name: '', email: '', password: '', roleId: '' });
             fetchUsers();
             alert('User created successfully');
-        } catch (err: any) {
-            alert(err.response?.data?.message || err.message || 'Failed to create user');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } }; message?: string };
+            alert(error.response?.data?.message || error.message || 'Failed to create user');
         } finally {
             setIsSubmitting(false);
         }
@@ -132,6 +152,7 @@ export default function TenantUsersSupportPage() {
     const handleUpdateUser = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
+            if (!selectedUser) return;
             setIsSubmitting(true);
             await PlatformTenantUserService.updateUser(selectedUser.id, {
                 name: formData.name,
@@ -140,14 +161,15 @@ export default function TenantUsersSupportPage() {
             setIsEditModalOpen(false);
             fetchUsers();
             alert('User updated successfully');
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to update user');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to update user');
         } finally {
             setIsSubmitting(false);
         }
     };
 
-    const toggleStatus = async (user: any) => {
+    const toggleStatus = async (user: TenantUser) => {
         try {
             if (user.isActive) {
                 await PlatformTenantUserService.deactivateUser(user.id);
@@ -155,8 +177,9 @@ export default function TenantUsersSupportPage() {
                 await PlatformTenantUserService.activateUser(user.id);
             }
             fetchUsers();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to update user status');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to update user status');
         }
     };
 
@@ -170,8 +193,9 @@ export default function TenantUsersSupportPage() {
             alert('Password reset successfully');
             setIsResetModalOpen(false);
             setNewPassword('');
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to reset password');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to reset password');
         } finally {
             setIsSubmitting(false);
         }
@@ -316,7 +340,7 @@ export default function TenantUsersSupportPage() {
                                                             ...formData,
                                                             name: user.name,
                                                             businessId: user.business?.id || '',
-                                                            roleId: user.role?.id || user.role || ''
+                                                            roleId: (typeof user.role === 'object' && user.role !== null ? (user.role as { id: string }).id : user.role) || ''
                                                         });
                                                         setIsEditModalOpen(true);
                                                     }}

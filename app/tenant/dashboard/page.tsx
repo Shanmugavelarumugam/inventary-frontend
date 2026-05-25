@@ -3,15 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
-    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    BarChart, Bar, Cell
+    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { 
     TrendingUp, Package, AlertTriangle, Clock, 
     ShoppingCart, ArrowUpRight, ArrowDownRight, 
     Layers, Activity, Info
 } from 'lucide-react';
-import AnalyticsService, { TenantStats, RecentActivity } from '@/lib/api/analytics';
+import AnalyticsService, { TenantStats, RecentActivity, DomainWidget } from '@/lib/api/analytics';
 import BusinessService, { Business } from '@/lib/api/business';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -20,23 +19,27 @@ export default function TenantDashboard() {
     const [stats, setStats] = useState<TenantStats | null>(null);
     const [activities, setActivities] = useState<RecentActivity[]>([]);
     const [business, setBusiness] = useState<Business | null>(null);
+    const [domainWidgets, setDomainWidgets] = useState<DomainWidget[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [chartType, setChartType] = useState<'revenue' | 'orders'>('revenue');
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [statsData, activitiesData, businessData] = await Promise.all([
+                const [statsData, activitiesData, businessData, widgetsData] = await Promise.all([
                     AnalyticsService.getTenantStats(),
                     AnalyticsService.getRecentActivity(),
-                    BusinessService.getMe()
+                    BusinessService.getMe(),
+                    AnalyticsService.getDomainWidgets()
                 ]);
                 setStats(statsData);
                 setActivities(activitiesData);
                 setBusiness(businessData);
-            } catch (error: any) {
+                setDomainWidgets(widgetsData);
+            } catch (error: unknown) {
                 console.error('Failed to fetch dashboard data:', error);
-                setError(error.toString());
+                setError(String(error));
             } finally {
                 setLoading(false);
             }
@@ -63,6 +66,7 @@ export default function TenantDashboard() {
         { 
             label: 'Today Sales', 
             value: stats?.todaySales ? `₹${stats.todaySales.toLocaleString()}` : '₹0', 
+            growth: stats?.growth?.sales ?? 0,
             icon: <TrendingUp className="text-emerald-600" />, 
             color: 'emerald', 
             hidden: !showFinancials 
@@ -70,6 +74,7 @@ export default function TenantDashboard() {
         { 
             label: 'Monthly Sales', 
             value: stats?.monthlySales ? `₹${stats.monthlySales.toLocaleString()}` : '₹0', 
+            growth: stats?.growth?.monthly ?? 0,
             icon: <ShoppingCart className="text-blue-600" />, 
             color: 'blue', 
             hidden: !showFinancials 
@@ -77,6 +82,7 @@ export default function TenantDashboard() {
         { 
             label: 'Total Orders', 
             value: stats?.totalOrders ?? '0', 
+            growth: stats?.growth?.orders ?? 0,
             icon: <Layers className="text-purple-600" />, 
             color: 'purple' 
         },
@@ -85,7 +91,8 @@ export default function TenantDashboard() {
             value: stats?.lowStockCount ?? '0', 
             icon: <AlertTriangle className="text-orange-600" />, 
             color: 'orange',
-            alert: (stats?.lowStockCount ?? 0) > 0
+            alert: (stats?.lowStockCount ?? 0) > 0,
+            link: '/tenant/products?filter=low-stock'
         },
     ].filter(card => !card.hidden);
 
@@ -151,10 +158,12 @@ export default function TenantDashboard() {
                             <div className={`p-3 bg-slate-50 rounded-2xl group-hover:bg-slate-100 transition-colors`}>
                                 {card.icon}
                             </div>
-                            <div className="flex items-center gap-1 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                <ArrowUpRight size={12} className="text-emerald-500" />
-                                12%
-                            </div>
+                            {card.growth !== undefined && (
+                                <div className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-widest ${card.growth >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
+                                    {card.growth >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                                    {Math.abs(card.growth)}%
+                                </div>
+                            )}
                         </div>
                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">{card.label}</p>
                         <h3 className="text-2xl font-black text-slate-900 tracking-tighter">{card.value}</h3>
@@ -168,11 +177,21 @@ export default function TenantDashboard() {
                     <div className="flex items-center justify-between mb-8">
                         <div>
                             <h3 className="text-xl font-black text-slate-900 tracking-tight">Sales Overview</h3>
-                            <p className="text-xs text-slate-400 font-medium tracking-wide">Last 7 days revenue trend</p>
+                            <p className="text-xs text-slate-400 font-medium tracking-wide">Last 7 days {chartType} trend</p>
                         </div>
                         <div className="flex bg-slate-50 p-1 rounded-xl">
-                            <button className="px-4 py-1.5 bg-white text-[10px] font-black text-slate-900 rounded-lg shadow-sm uppercase tracking-widest">Revenue</button>
-                            <button className="px-4 py-1.5 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-slate-600">Orders</button>
+                            <button 
+                                onClick={() => setChartType('revenue')}
+                                className={`px-4 py-1.5 text-[10px] font-black rounded-lg shadow-sm uppercase tracking-widest transition-all ${chartType === 'revenue' ? 'bg-white text-slate-900' : 'text-slate-400 hover:text-slate-600'}`}
+                            >
+                                Revenue
+                            </button>
+                            <button 
+                                onClick={() => setChartType('orders')}
+                                className={`px-4 py-1.5 text-[10px] font-black rounded-lg shadow-sm uppercase tracking-widest transition-all ${chartType === 'orders' ? 'bg-white text-slate-900' : 'text-slate-400 hover:text-slate-600'}`}
+                            >
+                                Orders
+                            </button>
                         </div>
                     </div>
                     <div className="h-[300px] w-full">
@@ -192,17 +211,30 @@ export default function TenantDashboard() {
                                     tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 700 }}
                                 />
                                 <YAxis 
-                                    hide={!showFinancials}
+                                    hide={!showFinancials && chartType === 'revenue'}
                                     axisLine={false} 
                                     tickLine={false} 
                                     tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 700 }}
-                                    tickFormatter={(val) => `₹${val}`}
+                                    tickFormatter={(val) => chartType === 'revenue' ? `₹${val}` : val}
                                 />
                                 <Tooltip 
                                     contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
-                                    formatter={(value: any) => [`₹${value}`, 'Revenue']}
+                                    formatter={(value: string | number | readonly (string | number)[] | undefined | null) => [chartType === 'revenue' ? `₹${value}` : value, chartType === 'revenue' ? 'Revenue' : 'Orders']}
                                 />
-                                <Area type="monotone" dataKey="amount" stroke="#0F766E" strokeWidth={3} fillOpacity={1} fill="url(#colorSales)" />
+                                <Area 
+                                    type="monotone" 
+                                    dataKey={chartType === 'revenue' ? 'amount' : 'orders'} 
+                                    stroke={chartType === 'revenue' ? '#0F766E' : '#6366f1'} 
+                                    strokeWidth={3} 
+                                    fillOpacity={1} 
+                                    fill={chartType === 'revenue' ? 'url(#colorSales)' : 'url(#colorOrders)'} 
+                                />
+                                <defs>
+                                    <linearGradient id="colorOrders" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.1}/>
+                                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                                    </linearGradient>
+                                </defs>
                             </AreaChart>
                         </ResponsiveContainer>
                     </div>
@@ -214,7 +246,7 @@ export default function TenantDashboard() {
                     <p className="text-xs text-slate-400 font-medium tracking-wide mb-8">Action items for today</p>
                     
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between p-4 bg-orange-50 rounded-3xl border border-orange-100 group hover:bg-orange-100 transition-colors cursor-pointer">
+                        <Link href="/tenant/products?filter=low-stock" className="flex items-center justify-between p-4 bg-orange-50 rounded-3xl border border-orange-100 group hover:bg-orange-100 transition-colors cursor-pointer block">
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-orange-500 text-white rounded-2xl shadow-lg shadow-orange-500/20">
                                     <AlertTriangle size={18} />
@@ -225,9 +257,9 @@ export default function TenantDashboard() {
                                 </div>
                             </div>
                             <span className="text-xl font-black text-orange-900">{stats?.lowStockCount ?? 0}</span>
-                        </div>
+                        </Link>
 
-                        <div className="flex items-center justify-between p-4 bg-rose-50 rounded-3xl border border-rose-100 group hover:bg-rose-100 transition-colors cursor-pointer">
+                        <Link href="/tenant/products?filter=out-of-stock" className="flex items-center justify-between p-4 bg-rose-50 rounded-3xl border border-rose-100 group hover:bg-rose-100 transition-colors cursor-pointer block">
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-rose-500 text-white rounded-2xl shadow-lg shadow-rose-500/20">
                                     <Package size={18} />
@@ -238,9 +270,9 @@ export default function TenantDashboard() {
                                 </div>
                             </div>
                             <span className="text-xl font-black text-rose-900">{stats?.outOfStockCount ?? 0}</span>
-                        </div>
+                        </Link>
 
-                        <div className="flex items-center justify-between p-4 bg-blue-50 rounded-3xl border border-blue-100 group hover:bg-blue-100 transition-colors cursor-pointer">
+                        <Link href="/tenant/products?filter=near-expiry" className="flex items-center justify-between p-4 bg-blue-50 rounded-3xl border border-blue-100 group hover:bg-blue-100 transition-colors cursor-pointer block">
                             <div className="flex items-center gap-4">
                                 <div className="p-3 bg-blue-500 text-white rounded-2xl shadow-lg shadow-blue-500/20">
                                     <Clock size={18} />
@@ -251,7 +283,7 @@ export default function TenantDashboard() {
                                 </div>
                             </div>
                             <span className="text-xl font-black text-blue-900">{stats?.nearExpiryCount ?? 0}</span>
-                        </div>
+                        </Link>
                     </div>
                 </div>
             </div>
@@ -297,37 +329,47 @@ export default function TenantDashboard() {
                     </div>
                     
                     <div className="space-y-6">
-                        {(stats?.lowStockCount ?? 0) > 0 && (
-                            <div className="flex gap-4 items-start bg-white/5 p-4 rounded-3xl border border-white/5">
-                                <div className="p-2 bg-orange-500/20 text-orange-400 rounded-xl">
-                                    <AlertTriangle size={16} />
+                        {stats?.insights && stats.insights.length > 0 ? (
+                            stats.insights.map((insight, i) => (
+                                <div key={i} className="flex gap-4 items-start bg-white/5 p-4 rounded-3xl border border-white/5 animate-in slide-in-from-right-4 duration-500" style={{ animationDelay: `${i * 150}ms` }}>
+                                    <div className={`p-2 rounded-xl ${
+                                        insight.includes('Sales are up') ? 'bg-emerald-500/20 text-emerald-400' :
+                                        insight.includes('dipped') ? 'bg-rose-500/20 text-rose-400' :
+                                        insight.includes('expiring') ? 'bg-blue-500/20 text-blue-400' :
+                                        'bg-orange-500/20 text-orange-400'
+                                    }`}>
+                                        {insight.includes('Sales') ? <TrendingUp size={16} /> : 
+                                         insight.includes('expiring') ? <Clock size={16} /> :
+                                         <AlertTriangle size={16} />}
+                                    </div>
+                                    <div>
+                                        <p className="text-xs font-bold text-slate-100 mb-1">
+                                            {insight.includes('Sales') ? 'Performance Insight' : 
+                                             insight.includes('expiring') ? 'Expiry Alert' : 'Stock Intelligence'}
+                                        </p>
+                                        <p className="text-[11px] text-slate-400 leading-relaxed font-medium">{insight}</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p className="text-xs font-bold text-slate-100 mb-1">Restock Alert</p>
-                                    <p className="text-[11px] text-slate-400 leading-relaxed font-medium">You have {stats?.lowStockCount} items below minimum stock. 3 of these items might run out in 48 hours based on sales speed.</p>
-                                </div>
+                            ))
+                        ) : (
+                            <div className="flex flex-col items-center justify-center py-10 opacity-20">
+                                <Activity size={32} className="mb-4" />
+                                <p className="text-[10px] font-black uppercase tracking-widest">Gathering intelligence...</p>
                             </div>
                         )}
-                        {(stats?.todaySales ?? 0) > 0 && (
-                            <div className="flex gap-4 items-start bg-white/5 p-4 rounded-3xl border border-white/5">
-                                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl">
-                                    <ArrowUpRight size={16} />
+                        {domainWidgets.map((widget) => (
+                            <div key={widget.id} className="flex gap-4 items-start bg-white/5 p-4 rounded-3xl border border-white/5 opacity-80 mt-4">
+                                <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl">
+                                    <Activity size={16} />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold text-slate-100 mb-1">Growth Indicator</p>
-                                    <p className="text-[11px] text-slate-400 leading-relaxed font-medium">Today's sales of ₹{stats?.todaySales} represent a 14% increase compared to last Friday's performance.</p>
+                                    <p className="text-xs font-bold text-slate-100 mb-1">{widget.title}</p>
+                                    <p className="text-[11px] text-slate-400 leading-relaxed font-medium">
+                                        {widget.message}
+                                    </p>
                                 </div>
                             </div>
-                        )}
-                        <div className="flex gap-4 items-start bg-white/5 p-4 rounded-3xl border border-white/5 opacity-50">
-                            <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl">
-                                <Clock size={16} />
-                            </div>
-                            <div>
-                                <p className="text-xs font-bold text-slate-100 mb-1">Operational Pulse</p>
-                                <p className="text-[11px] text-slate-400 leading-relaxed font-medium">Inventory turnover is healthy. GST reporting cycle is approaching in 5 days. Stay ahead!</p>
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </div>

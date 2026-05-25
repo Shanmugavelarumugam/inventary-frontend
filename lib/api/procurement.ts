@@ -117,7 +117,7 @@ const ProcurementService = {
         return response.data;
     },
 
-    createPO: async (data: any): Promise<PurchaseOrder> => {
+    createPO: async (data: Record<string, unknown>): Promise<PurchaseOrder> => {
         const response = await api.post('/procurement/po', data);
         return response.data;
     },
@@ -133,7 +133,7 @@ const ProcurementService = {
         return response.data;
     },
 
-    createGRN: async (data: any): Promise<GoodsReceipt> => {
+    createGRN: async (data: Record<string, unknown>): Promise<GoodsReceipt> => {
         const response = await api.post('/procurement/grn', data);
         return response.data;
     },
@@ -144,19 +144,31 @@ const ProcurementService = {
         return response.data;
     },
 
-    createInvoice: async (data: any): Promise<PurchaseInvoice> => {
+    createInvoice: async (data: Record<string, unknown>): Promise<PurchaseInvoice> => {
         const response = await api.post('/procurement/invoices', data);
         return response.data;
     },
 
     // Payments
-    recordPayment: async (data: any): Promise<SupplierPayment> => {
+    recordPayment: async (data: Record<string, unknown>): Promise<SupplierPayment> => {
         const response = await api.post('/procurement/payments', data);
         return response.data;
     },
 
+    getAnalytics: async (): Promise<{
+        totalSpent: number,
+        totalDue: number,
+        poCount: number,
+        completedPOs: number,
+        supplierCount: number,
+        monthlySpend: { month: string, amount: number }[]
+    }> => {
+        const response = await api.get('/procurement/analytics');
+        return response.data;
+    },
+
     // Legacy Purchases (Keep for fallback)
-    getPurchases: async (): Promise<any[]> => {
+    getPurchases: async (): Promise<Record<string, unknown>[]> => {
         const response = await api.get('/procurement/purchases');
         return response.data;
     },

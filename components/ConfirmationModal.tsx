@@ -28,14 +28,23 @@ export default function ConfirmationModal({
     const [isAnimating, setIsAnimating] = useState(false);
 
     useEffect(() => {
+        let frameId: number;
         if (isOpen) {
-            setIsAnimating(true);
+            frameId = requestAnimationFrame(() => {
+                setIsAnimating(true);
+            });
             document.body.style.overflow = 'hidden';
         } else {
             document.body.style.overflow = 'unset';
             const timer = setTimeout(() => setIsAnimating(false), 300);
-            return () => clearTimeout(timer);
+            return () => {
+                clearTimeout(timer);
+                if (frameId) cancelAnimationFrame(frameId);
+            };
         }
+        return () => {
+            if (frameId) cancelAnimationFrame(frameId);
+        };
     }, [isOpen]);
 
     if (!isOpen && !isAnimating) return null;

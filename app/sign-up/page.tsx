@@ -48,8 +48,9 @@ export default function SignUpPage() {
         try {
             const result = await register(formData);
             setSuccessData(result);
-        } catch (err: any) {
-            setError(err || 'Registration failed. Please try again.');
+        } catch (err: unknown) {
+            const errorMessage = typeof err === 'string' ? err : (err as Error)?.message || 'Registration failed. Please try again.';
+            setError(errorMessage);
         } finally {
             setIsLoading(false);
         }

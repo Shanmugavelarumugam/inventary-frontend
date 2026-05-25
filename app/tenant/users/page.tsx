@@ -5,8 +5,6 @@ import {
   Users, 
   UserPlus, 
   Search, 
-  Filter, 
-  MoreVertical, 
   ShieldCheck, 
   ShieldAlert, 
   ShieldQuestion,
@@ -14,18 +12,15 @@ import {
   UserCheck,
   Key,
   Edit2,
-  Trash2,
   ChevronLeft,
   ChevronRight,
   AlertCircle
 } from 'lucide-react';
-import { tenantUsersApi, TenantUser, TenantUsersResponse } from '@/lib/api/tenantUsers';
-import { useAuth } from '@/hooks/useAuth';
+import { tenantUsersApi, TenantUser } from '@/lib/api/tenantUsers';
 import StaffModal from '@/components/tenant/StaffModal';
 import AdminPasswordResetModal from '@/components/tenant/AdminPasswordResetModal';
 
 export default function TenantUsersPage() {
-  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<TenantUser[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -61,7 +56,7 @@ export default function TenantUsersPage() {
       const data = await tenantUsersApi.getRoles();
       // Handle array or data nested response
       const rolesData = Array.isArray(data) ? data : data.data || [];
-      setRoles(rolesData.map((r: any) => ({
+      setRoles(rolesData.map((r: { id: string; name: string }) => ({
         id: r.id,
         name: r.name.replace(/_/g, ' ')
       })));
@@ -75,11 +70,11 @@ export default function TenantUsersPage() {
     fetchRoles();
   }, [fetchUsers, fetchRoles]);
 
-  const handleCreateOrUpdate = async (data: any) => {
+  const handleCreateOrUpdate = async (data: Record<string, unknown>) => {
     if (selectedUser) {
-      await tenantUsersApi.updateUser(selectedUser.id, data);
+      await tenantUsersApi.updateUser(selectedUser.id, data as Parameters<typeof tenantUsersApi.updateUser>[1]);
     } else {
-      await tenantUsersApi.createUser(data);
+      await tenantUsersApi.createUser(data as Parameters<typeof tenantUsersApi.createUser>[0]);
     }
     fetchUsers();
   };
@@ -95,8 +90,8 @@ export default function TenantUsersPage() {
     }
   };
 
-  const getRoleIcon = (roleName: any) => {
-    const name = typeof roleName === 'object' ? roleName.name : roleName;
+  const getRoleIcon = (roleName: string | { name: string } | null) => {
+    const name = typeof roleName === 'object' && roleName !== null ? roleName.name : roleName;
     if (name === 'TENANT_ADMIN') return <ShieldCheck className="text-teal-600" size={16} />;
     if (name === 'BUSINESS_MANAGER') return <ShieldAlert className="text-amber-600" size={16} />;
     return <ShieldQuestion className="text-slate-400" size={16} />;

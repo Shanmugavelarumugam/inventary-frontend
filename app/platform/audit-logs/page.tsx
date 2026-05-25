@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
-import AuditLogService, { AuditLog, AuditLogResponse } from '@/lib/api/audit-logs';
+import AuditLogService, { AuditLog } from '@/lib/api/audit-logs';
 import { Search, Filter, Eye, ChevronLeft, ChevronRight, X, Clock, User, Shield, Terminal } from 'lucide-react';
 
 export default function AuditLogsPage() {
@@ -42,8 +42,8 @@ export default function AuditLogsPage() {
             setTotalPages(response?.totalPages || 1);
             setTotal(response?.total || 0);
             setError(null);
-        } catch (err: any) {
-            setError(err.toString());
+        } catch (err: unknown) {
+            setError(String(err));
         } finally {
             setLoading(false);
         }
@@ -63,7 +63,7 @@ export default function AuditLogsPage() {
         return 'bg-gray-50 text-gray-700 border-gray-200';
     };
 
-    const formatJSON = (json: any) => {
+    const formatJSON = (json: unknown) => {
         if (!json) return 'None';
         return JSON.stringify(json, null, 2);
     };
@@ -355,7 +355,7 @@ export default function AuditLogsPage() {
     );
 }
 
-function ChevronDown(props: any) {
+function ChevronDown(props: React.SVGProps<SVGSVGElement>) {
     return (
         <svg
             {...props}

@@ -36,9 +36,14 @@ export interface AssignPlanData {
 
 const TenantService = {
     // List all tenants
-    getTenants: async (page = 1, limit = 10) => {
+    getTenants: async (page = 1, limit = 10, search?: string, status?: string) => {
         const response = await api.get('/platform/tenants', {
-            params: { page, limit }
+            params: { 
+                page, 
+                limit,
+                search: search || undefined,
+                status: status !== 'ALL' ? status : undefined
+            }
         });
         return response.data;
     },
@@ -114,6 +119,54 @@ const TenantService = {
     // Reset tenant user password
     resetUserPassword: async (userId: string, data: { newPassword: string }) => {
         const response = await api.patch(`/platform/tenants/users/${userId}/reset-password`, data);
+        return response.data;
+    },
+
+    // Get platform global stats
+    getPlatformStats: async () => {
+        const response = await api.get('/platform/analytics/stats');
+        return response.data;
+    },
+
+    // Get revenue growth chart data
+    getRevenueChart: async () => {
+        const response = await api.get('/platform/analytics/revenue-chart');
+        return response.data;
+    },
+
+    // Get business distribution data
+    getDistribution: async () => {
+        const response = await api.get('/platform/analytics/distribution');
+        return response.data;
+    },
+
+    // Get recent registrations with revenue
+    getRecentRegistrations: async () => {
+        const response = await api.get('/platform/analytics/recent-registrations');
+        return response.data;
+    },
+
+    // Get system report
+    getSystemReport: async () => {
+        const response = await api.get('/platform/analytics/report/system');
+        return response.data;
+    },
+
+    // Export tenant data
+    exportTenants: async () => {
+        const response = await api.get('/platform/analytics/export/tenants');
+        return response.data;
+    },
+
+    // Get platform global payments
+    getPayments: async () => {
+        const response = await api.get('/platform/analytics/payments');
+        return response.data;
+    },
+
+    // Get payment summary stats
+    getPaymentSummary: async () => {
+        const response = await api.get('/platform/analytics/payments/summary');
         return response.data;
     }
 };

@@ -51,7 +51,7 @@ export default function HomePage() {
                 >
                   <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl blur opacity-30 group-hover:opacity-60 transition duration-500 group-hover:duration-200"></div>
                   <span className="relative flex items-center gap-2">
-                    Get Started — It's Free
+                    Get Started — It&apos;s Free
                     <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </span>
                 </Link>
@@ -309,7 +309,7 @@ export default function HomePage() {
                 Built for <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">every industry</span>
               </h2>
               <p className="text-xl text-slate-600 font-medium">
-                Whether you're selling online, managing a warehouse, or manufacturing goods, we have the specialized features you need to scale effortlessly.
+                Whether you&apos;re selling online, managing a warehouse, or manufacturing goods, we have the specialized features you need to scale effortlessly.
               </p>
             </div>
 

@@ -12,10 +12,8 @@ import {
     EyeOff,
     ArrowRight,
     Loader2,
-    ShieldCheck,
     ArrowLeft,
     Fingerprint,
-    Activity,
     ShieldAlert
 } from 'lucide-react';
 
@@ -37,8 +35,9 @@ export default function PlatformLoginPage() {
         try {
             await login(email, password);
             router.push('/platform');
-        } catch (err: any) {
-            setError(err || 'Authentication failed. Please check your credentials.');
+        } catch (err: unknown) {
+            const errorMessage = typeof err === 'string' ? err : (err as Error)?.message || 'Authentication failed. Please check your credentials.';
+            setError(errorMessage);
         } finally {
             setIsSubmitting(false);
         }

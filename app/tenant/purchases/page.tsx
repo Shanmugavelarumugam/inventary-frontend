@@ -4,35 +4,27 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { 
     Search, 
     Plus, 
-    FileText, 
-    Calendar, 
     CheckCircle2, 
-    AlertCircle, 
     Clock, 
     Trash2, 
     PlusCircle,
-    ChevronRight,
     Loader2,
-    X,
-    Filter,
-    ArrowUpRight,
-    Tag,
-    Layers,
     ShoppingCart,
     Package,
-    Receipt,
-    Wallet,
     Truck,
     BarChart3,
     Microscope,
     Utensils,
-    Store,
-    Database,
     ShieldCheck,
+    Tag,
+    User,
+    Receipt,
     History,
-    MoreHorizontal,
-    Edit3,
-    User
+    Wallet,
+    ChevronRight,
+    ArrowUpRight,
+    X,
+    Layers
 } from 'lucide-react';
 import ProcurementService, { 
     PurchaseOrder, 
@@ -49,6 +41,27 @@ import { useAuth } from '@/hooks/useAuth';
 
 type PurchaseTab = 'orders' | 'inbound' | 'financials' | 'suppliers' | 'analytics';
 
+interface AnalyticsData {
+    totalSpent: number;
+    totalDue: number;
+    poCount: number;
+    completedPOs: number;
+    supplierCount: number;
+    monthlySpend: Array<{
+        month: string;
+        amount: number;
+    }>;
+}
+
+interface GRNFormItem {
+    productId: string;
+    productName?: string;
+    orderedQty: number;
+    quantityReceived: string;
+    batchNumber: string;
+    expiryDate: string;
+}
+
 export default function PurchasesPage() {
     const { user } = useAuth();
     const [activeTab, setActiveTab] = useState<PurchaseTab>('orders');
@@ -59,13 +72,13 @@ export default function PurchasesPage() {
     const [products, setProducts] = useState<Product[]>([]);
     const [business, setBusiness] = useState<Business | null>(null);
     const [loading, setLoading] = useState(true);
+    const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     
     // Modals
     const [isPOModalOpen, setIsPOModalOpen] = useState(false);
     const [isGRNModalOpen, setIsGRNModalOpen] = useState(false);
     const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-    const [selectedPO, setSelectedPO] = useState<PurchaseOrder | null>(null);
     const [selectedInvoice, setSelectedInvoice] = useState<PurchaseInvoice | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
@@ -81,7 +94,7 @@ export default function PurchasesPage() {
         poId: '',
         receivedDate: new Date().toISOString().split('T')[0],
         notes: '',
-        items: [] as any[]
+        items: [] as GRNFormItem[]
     });
 
     const [paymentForm, setPaymentForm] = useState({
@@ -106,20 +119,22 @@ export default function PurchasesPage() {
     const fetchData = useCallback(async () => {
         setLoading(true);
         try {
-            const [poData, grnData, invData, sData, prodData, biz] = await Promise.all([
+            const [poData, grnData, invData, sData, prodData, biz, stats] = await Promise.all([
                 ProcurementService.getPOs(),
                 ProcurementService.getGRNs(),
                 ProcurementService.getInvoices(),
                 ProcurementService.getSuppliers(),
                 InventoryService.getProducts(),
-                BusinessService.getMe()
+                BusinessService.getMe(),
+                ProcurementService.getAnalytics()
             ]);
             setPOs(poData);
             setGRNs(grnData);
             setInvoices(invData);
             setSuppliers(sData);
-            setProducts(prodData);
+            setProducts(prodData.items);
             setBusiness(biz);
+            setAnalytics(stats);
         } catch (error) {
             console.error('Failed to fetch procurement data:', error);
         } finally {
@@ -178,6 +193,7 @@ export default function PurchasesPage() {
             setIsPOModalOpen(false);
             fetchData();
         } catch (error) {
+            console.error(error);
             alert('Failed to create Purchase Order');
         } finally {
             setSubmitting(false);
@@ -198,6 +214,7 @@ export default function PurchasesPage() {
             setIsGRNModalOpen(false);
             fetchData();
         } catch (error) {
+            console.error(error);
             alert('Failed to process Goods Receipt');
         } finally {
             setSubmitting(false);
@@ -217,6 +234,7 @@ export default function PurchasesPage() {
             setIsPaymentModalOpen(false);
             fetchData();
         } catch (error) {
+            console.error(error);
             alert('Failed to record payment');
         } finally {
             setSubmitting(false);
@@ -228,9 +246,9 @@ export default function PurchasesPage() {
         setPOForm({...poForm, items: [...poForm.items, { productId: '', quantity: '1', unitPrice: '0', taxAmount: '0' }]});
     };
 
-    const updatePOItem = (idx: number, field: string, value: any) => {
-        const newItems = [...poForm.items] as any;
-        newItems[idx][field] = value;
+    const updatePOItem = (idx: number, field: string, value: string) => {
+        const newItems = [...poForm.items];
+        (newItems[idx] as Record<string, string>)[field] = value;
         if (field === 'productId') {
             const product = products.find(p => p.id === value);
             if (product) newItems[idx].unitPrice = (product.purchasePrice || 0).toString();
@@ -430,8 +448,11 @@ export default function PurchasesPage() {
                                         <td className="px-8 py-6 text-center">
                                             <span className="px-3 py-1 bg-slate-100 rounded-lg text-slate-700 font-black text-[10px]">{grn.items.length} Product Lines</span>
                                         </td>
-                                        <td className="px-8 py-6 text-right text-emerald-600 font-black text-[10px] uppercase tracking-widest flex justify-end items-center gap-2">
-                                            <Package size={14} /> Synchronized
+                                        <td className="px-8 py-6 text-right flex flex-col items-end gap-1">
+                                            <div className="flex items-center gap-2 text-emerald-600 font-black text-[10px] uppercase tracking-widest">
+                                                <Package size={14} /> Synchronized
+                                            </div>
+                                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">Verified {new Date(grn.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                                         </td>
                                     </tr>
                                 ))}
@@ -513,6 +534,135 @@ export default function PurchasesPage() {
                                 ))}
                             </tbody>
                         </table>
+                    </div>
+                )}
+
+                {activeTab === 'suppliers' && (
+                    <div className="animate-in fade-in slide-in-from-right-4 duration-500 p-8">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                            {[
+                                { label: 'Total Vendors', value: suppliers.length, icon: <User className="text-blue-600" />, bg: 'bg-blue-50' },
+                                { label: 'Active POs', value: pos.filter(p => p.status !== POStatus.COMPLETED).length, icon: <Clock className="text-orange-600" />, bg: 'bg-orange-50' },
+                                { label: 'Total Outstanding', value: `₹${invoices.reduce((sum, inv) => sum + Number(inv.dueAmount), 0).toLocaleString()}`, icon: <ShieldCheck className="text-emerald-600" />, bg: 'bg-emerald-50' },
+                            ].map((stat, i) => (
+                                <div key={i} className={`p-8 rounded-[32px] ${stat.bg} border border-slate-100`}>
+                                    <div className="flex items-center gap-4 mb-4">
+                                        <div className="p-3 bg-white rounded-xl shadow-sm">{stat.icon}</div>
+                                        <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{stat.label}</p>
+                                    </div>
+                                    <h4 className="text-3xl font-black text-slate-900 tracking-tighter">{stat.value}</h4>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="bg-slate-50/50 border border-slate-100 rounded-[32px] overflow-hidden">
+                            <table className="w-full text-left">
+                                <thead className="bg-white border-b border-slate-100">
+                                    <tr>
+                                        <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Supplier Name</th>
+                                        <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">Contact Information</th>
+                                        <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest">GST Number</th>
+                                        <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {suppliers.map(s => (
+                                        <tr key={s.id} className="hover:bg-white transition-all">
+                                            <td className="px-8 py-6">
+                                                <p className="font-black text-slate-900 uppercase tracking-tight">{s.name}</p>
+                                                <p className="text-[10px] font-bold text-slate-400">ID: {s.id.split('-')[0].toUpperCase()}</p>
+                                            </td>
+                                            <td className="px-8 py-6">
+                                                <div className="flex flex-col gap-1">
+                                                    <p className="text-xs font-bold text-slate-600 flex items-center gap-2">
+                                                        <User size={12} className="text-slate-400" /> {s.email || 'No email'}
+                                                    </p>
+                                                    <p className="text-xs font-bold text-slate-600 flex items-center gap-2">
+                                                        <Tag size={12} className="text-slate-400" /> {s.phone || 'No phone'}
+                                                    </p>
+                                                </div>
+                                            </td>
+                                            <td className="px-8 py-6">
+                                                <span className="px-3 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-black text-slate-500 font-mono">
+                                                    {s.gstNumber || 'UNREGISTERED'}
+                                                </span>
+                                            </td>
+                                            <td className="px-8 py-6 text-right">
+                                                <button className="p-3 hover:bg-slate-100 rounded-xl transition-all">
+                                                    <ChevronRight size={18} className="text-slate-400" />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
+
+                {activeTab === 'analytics' && (
+                    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 p-8">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+                            {[
+                                { label: 'Total Procurement', value: `₹${analytics?.totalSpent?.toLocaleString() || 0}`, icon: <ShoppingCart />, color: 'slate' },
+                                { label: 'Accounts Payable', value: `₹${analytics?.totalDue?.toLocaleString() || 0}`, icon: <Receipt />, color: 'rose' },
+                                { label: 'Order Velocity', value: analytics?.poCount || 0, icon: <ArrowUpRight />, color: 'emerald' },
+                                { label: 'Success Rate', value: `${(analytics?.poCount && analytics?.completedPOs) ? Math.round((analytics.completedPOs / analytics.poCount) * 100) : 0}%`, icon: <CheckCircle2 />, color: 'indigo' },
+                            ].map((stat, i) => (
+                                <div key={i} className="p-10 bg-white border border-slate-100 rounded-[40px] shadow-sm hover:shadow-xl transition-all group">
+                                    <div className={`p-4 rounded-2xl bg-${stat.color}-50 text-${stat.color}-600 w-fit mb-6 group-hover:scale-110 transition-transform`}>
+                                        {stat.icon}
+                                    </div>
+                                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] mb-1">{stat.label}</p>
+                                    <h4 className="text-3xl font-black text-slate-900 tracking-tighter">{stat.value}</h4>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="p-10 bg-slate-900 rounded-[48px] text-white">
+                                <h5 className="text-xs font-black uppercase tracking-[0.3em] text-slate-400 mb-8 flex items-center gap-3">
+                                    <BarChart3 size={18} className="text-indigo-400" />
+                                    Monthly Spend Trend
+                                </h5>
+                                <div className="space-y-6">
+                                    {analytics?.monthlySpend?.map((m: { month: string; amount: number }, i: number) => (
+                                        <div key={i} className="space-y-2">
+                                            <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                                                <span>{new Date(m.month).toLocaleString('default', { month: 'short', year: '2-digit' })}</span>
+                                                <span className="text-indigo-400">₹{m.amount.toLocaleString()}</span>
+                                            </div>
+                                            <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                                <div 
+                                                    className="h-full bg-indigo-500 rounded-full transition-all duration-1000" 
+                                                    style={{ width: `${(m.amount / analytics.totalSpent) * 100}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {(!analytics?.monthlySpend || analytics.monthlySpend.length === 0) && (
+                                        <p className="text-center py-10 text-slate-500 font-black uppercase tracking-widest text-[10px]">No historical data available</p>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="p-10 bg-white border border-slate-100 rounded-[48px] flex flex-col items-center justify-center text-center">
+                                <div className="p-6 bg-slate-50 rounded-full mb-6">
+                                    <ShieldCheck size={48} className="text-emerald-500" />
+                                </div>
+                                <h5 className="text-xl font-black text-slate-900 tracking-tight uppercase italic mb-2">Supply Chain Health</h5>
+                                <p className="text-xs text-slate-400 font-medium max-w-xs mx-auto mb-8">Your procurement logic is fully synchronized with real-time inventory adjustments.</p>
+                                <div className="flex gap-4">
+                                    <div className="px-6 py-2 bg-slate-50 rounded-2xl">
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Active Vendors</p>
+                                        <p className="text-xl font-black text-slate-900">{analytics?.supplierCount || 0}</p>
+                                    </div>
+                                    <div className="px-6 py-2 bg-slate-50 rounded-2xl">
+                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Stock Impact</p>
+                                        <p className="text-xl font-black text-emerald-600">+100%</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>

@@ -17,8 +17,7 @@ import {
     MapPin,
     BarChart3,
     CreditCard,
-    Settings,
-    LogOut
+    Settings
 } from 'lucide-react';
 
 export default function TenantSidebar() {

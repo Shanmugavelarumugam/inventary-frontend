@@ -1,0 +1,214 @@
+
+> inventory-saas@0.1.0 lint
+> eslint
+
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/(auth)/forgot-password/page.tsx
+  5:10  warning  'useRouter' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/platform/support/page.tsx
+  112:18  warning  '_' is defined but never used  @typescript-eslint/no-unused-vars
+  126:18  warning  '_' is defined but never used  @typescript-eslint/no-unused-vars
+  138:18  warning  '_' is defined but never used  @typescript-eslint/no-unused-vars
+  159:18  warning  '_' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/branches/create/page.tsx
+  10:5   warning  'Phone' is defined but never used  @typescript-eslint/no-unused-vars
+  44:18  warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/branches/performance/page.tsx
+  30:7  warning  'COLORS' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/branches/transfers/page.tsx
+  24:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/customers/[id]/page.tsx
+   27:13  warning  'user' is assigned a value but never used                                                                     @typescript-eslint/no-unused-vars
+   49:18  warning  'err' is defined but never used                                                                               @typescript-eslint/no-unused-vars
+   58:8   warning  React Hook useEffect has a missing dependency: 'fetchData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   73:18  warning  'err' is defined but never used                                                                               @typescript-eslint/no-unused-vars
+  233:59  error    'TrendingUp' is not defined                                                                                   react/jsx-no-undef
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/customers/analytics/page.tsx
+  26:5   warning  'Legend' is defined but never used         @typescript-eslint/no-unused-vars
+  35:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/customers/create/page.tsx
+  18:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  38:18  warning  'error' is defined but never used          @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/customers/page.tsx
+  19:52  warning  'CustomerStatus' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/inventory/page.tsx
+   15:5   warning  'ChevronRight' is defined but never used  @typescript-eslint/no-unused-vars
+   19:5   warning  'Layers' is defined but never used        @typescript-eslint/no-unused-vars
+  126:18  warning  'error' is defined but never used         @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/inventory/transfers/page.tsx
+    9:5   warning  'Calendar' is defined but never used       @typescript-eslint/no-unused-vars
+   10:5   warning  'MoreVertical' is defined but never used   @typescript-eslint/no-unused-vars
+   19:5   warning  'Download' is defined but never used       @typescript-eslint/no-unused-vars
+   27:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  100:18  warning  'error' is defined but never used          @typescript-eslint/no-unused-vars
+  112:18  warning  'error' is defined but never used          @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/products/page.tsx
+    9:5    warning  'Package' is defined but never used                @typescript-eslint/no-unused-vars
+   13:5    warning  'Trash2' is defined but never used                 @typescript-eslint/no-unused-vars
+   14:5    warning  'Edit3' is defined but never used                  @typescript-eslint/no-unused-vars
+   15:5    warning  'ArrowUpRight' is defined but never used           @typescript-eslint/no-unused-vars
+   21:5    warning  'Tag' is defined but never used                    @typescript-eslint/no-unused-vars
+   22:16   warning  'HistoryIcon' is defined but never used            @typescript-eslint/no-unused-vars
+   24:5    warning  'ShieldCheck' is defined but never used            @typescript-eslint/no-unused-vars
+  233:18   warning  'error' is defined but never used                  @typescript-eslint/no-unused-vars
+  269:18   warning  'error' is defined but never used                  @typescript-eslint/no-unused-vars
+  300:11   warning  'handleDelete' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  399:26   error    'Boxes' is not defined                             react/jsx-no-undef
+  488:22   error    'SortAsc' is not defined                           react/jsx-no-undef
+  555:173  error    'LayoutGrid' is not defined                        react/jsx-no-undef
+  556:151  error    'Copy' is not defined                              react/jsx-no-undef
+  557:151  error    'Power' is not defined                             react/jsx-no-undef
+  656:26   error    'Bookmark' is not defined                          react/jsx-no-undef
+  726:49   error    'LayoutGrid' is not defined                        react/jsx-no-undef
+  958:38   error    'Clock' is not defined                             react/jsx-no-undef
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/purchases/page.tsx
+  187:18   warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+  207:18   warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+  226:18   warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+  311:78   error    'Receipt' is not defined           react/jsx-no-undef
+  362:54   error    'History' is not defined           react/jsx-no-undef
+  467:38   error    'Wallet' is not defined            react/jsx-no-undef
+  518:54   error    'Wallet' is not defined            react/jsx-no-undef
+  581:54   error    'ChevronRight' is not defined      react/jsx-no-undef
+  597:126  error    'Receipt' is not defined           react/jsx-no-undef
+  598:99   error    'ArrowUpRight' is not defined      react/jsx-no-undef
+  670:140  error    'X' is not defined                 react/jsx-no-undef
+  713:42   error    'Layers' is not defined            react/jsx-no-undef
+  830:141  error    'X' is not defined                 react/jsx-no-undef
+  918:38   error    'Wallet' is not defined            react/jsx-no-undef
+  922:145  error    'X' is not defined                 react/jsx-no-undef
+  973:87   error    'Wallet' is not defined            react/jsx-no-undef
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/reports/page.tsx
+  141:34  error  'Trophy' is not defined        react/jsx-no-undef
+  170:26  error  'ArrowUpRight' is not defined  react/jsx-no-undef
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/sales/analytics/page.tsx
+    6:5    warning  'TrendingDown' is defined but never used   @typescript-eslint/no-unused-vars
+   13:5    warning  'Calendar' is defined but never used       @typescript-eslint/no-unused-vars
+   14:5    warning  'Filter' is defined but never used         @typescript-eslint/no-unused-vars
+   17:5    warning  'BarChart' is defined but never used       @typescript-eslint/no-unused-vars
+   18:5    warning  'Bar' is defined but never used            @typescript-eslint/no-unused-vars
+   24:5    warning  'LineChart' is defined but never used      @typescript-eslint/no-unused-vars
+   25:5    warning  'Line' is defined but never used           @typescript-eslint/no-unused-vars
+   39:13   warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  189:105  warning  'i' is defined but never used              @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/sales/invoices/page.tsx
+   8:5   warning  'MoreHorizontal' is defined but never used  @typescript-eslint/no-unused-vars
+  13:5   warning  'Clock' is defined but never used           @typescript-eslint/no-unused-vars
+  15:5   warning  'ArrowRight' is defined but never used      @typescript-eslint/no-unused-vars
+  22:13  warning  'user' is assigned a value but never used   @typescript-eslint/no-unused-vars
+  63:18  warning  'error' is defined but never used           @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/sales/layout.tsx
+  7:5  warning  'LayoutDashboard' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/sales/orders/page.tsx
+   7:5   warning  'XCircle' is defined but never used        @typescript-eslint/no-unused-vars
+   9:5   warning  'Coffee' is defined but never used         @typescript-eslint/no-unused-vars
+  15:5   warning  'ShoppingBag' is defined but never used    @typescript-eslint/no-unused-vars
+  29:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/sales/pos/page.tsx
+   24:13   warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  111:18   warning  'error' is defined but never used          @typescript-eslint/no-unused-vars
+  157:34   error    'Plus' is not defined                      react/jsx-no-undef
+  176:38   error    'Plus' is not defined                      react/jsx-no-undef
+  222:175  error    'Plus' is not defined                      react/jsx-no-undef
+  259:65   error    'Wallet' is not defined                    react/jsx-no-undef
+  343:38   error    'Printer' is not defined                   react/jsx-no-undef
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/sales/returns/page.tsx
+  14:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/settings/page.tsx
+  5:5  warning  'Settings' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/stock/page.tsx
+   25:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  253:54  error    'MoreHorizontal' is not defined            react/jsx-no-undef
+  380:48  warning  'i' is defined but never used              @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/suppliers/[id]/page.tsx
+   7:5   warning  'Truck' is defined but never used                                                                             @typescript-eslint/no-unused-vars
+  11:5   warning  'CreditCard' is defined but never used                                                                        @typescript-eslint/no-unused-vars
+  15:5   warning  'CheckCircle2' is defined but never used                                                                      @typescript-eslint/no-unused-vars
+  18:5   warning  'ArrowUpRight' is defined but never used                                                                      @typescript-eslint/no-unused-vars
+  19:5   warning  'ArrowDownRight' is defined but never used                                                                    @typescript-eslint/no-unused-vars
+  34:13  warning  'user' is assigned a value but never used                                                                     @typescript-eslint/no-unused-vars
+  56:18  warning  'err' is defined but never used                                                                               @typescript-eslint/no-unused-vars
+  65:8   warning  React Hook useEffect has a missing dependency: 'fetchData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  80:18  warning  'err' is defined but never used                                                                               @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/suppliers/analytics/page.tsx
+  15:5  warning  'AreaChart' is defined but never used    @typescript-eslint/no-unused-vars
+  16:5  warning  'Area' is defined but never used         @typescript-eslint/no-unused-vars
+  21:5  warning  'DollarSign' is defined but never used   @typescript-eslint/no-unused-vars
+  23:5  warning  'AlertCircle' is defined but never used  @typescript-eslint/no-unused-vars
+  25:5  warning  'Calendar' is defined but never used     @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/suppliers/create/page.tsx
+   9:5   warning  'X' is defined but never used              @typescript-eslint/no-unused-vars
+  14:5   warning  'Building' is defined but never used       @typescript-eslint/no-unused-vars
+  15:5   warning  'FileText' is defined but never used       @typescript-eslint/no-unused-vars
+  16:5   warning  'Globe' is defined but never used          @typescript-eslint/no-unused-vars
+  17:5   warning  'Contact' is defined but never used        @typescript-eslint/no-unused-vars
+  23:13  warning  'user' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  44:18  warning  'error' is defined but never used          @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/suppliers/layout.tsx
+   9:5   warning  'BarChart3' is defined but never used  @typescript-eslint/no-unused-vars
+  25:46  warning  'item' is defined but never used       @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/suppliers/page.tsx
+   8:5   warning  'Mail' is defined but never used            @typescript-eslint/no-unused-vars
+   9:5   warning  'Phone' is defined but never used           @typescript-eslint/no-unused-vars
+  10:5   warning  'MapPin' is defined but never used          @typescript-eslint/no-unused-vars
+  11:5   warning  'History' is defined but never used         @typescript-eslint/no-unused-vars
+  13:5   warning  'CheckCircle2' is defined but never used    @typescript-eslint/no-unused-vars
+  15:5   warning  'Building2' is defined but never used       @typescript-eslint/no-unused-vars
+  21:5   warning  'Tag' is defined but never used             @typescript-eslint/no-unused-vars
+  24:52  warning  'SupplierStatus' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/support/page.tsx
+   47:8   warning  React Hook useCallback has a missing dependency: 'selectedTicket'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  361:34  error    'ChevronRight' is not defined                                                                                        react/jsx-no-undef
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/app/tenant/users/page.tsx
+  19:38  warning  'TenantUsersResponse' is defined but never used  @typescript-eslint/no-unused-vars
+  20:10  warning  'useAuth' is defined but never used              @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/components/platform/PlatformHeader.tsx
+  40:29  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/components/tenant/AdminPasswordResetModal.tsx
+  4:10  warning  'X' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/components/tenant/TenantHeader.tsx
+   5:5   warning  'Search' is defined but never used                                                                                                                                                                                                                                                       @typescript-eslint/no-unused-vars
+   6:5   warning  'Bell' is defined but never used                                                                                                                                                                                                                                                         @typescript-eslint/no-unused-vars
+   7:5   warning  'Sun' is defined but never used                                                                                                                                                                                                                                                          @typescript-eslint/no-unused-vars
+   8:5   warning  'HelpCircle' is defined but never used                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+   9:5   warning  'Settings' is defined but never used                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+  10:13  warning  'UserIcon' is defined but never used                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+  11:5   warning  'ChevronDown' is defined but never used                                                                                                                                                                                                                                                  @typescript-eslint/no-unused-vars
+  50:29  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/Users/btc001a/Downloads/MyFolder/inventary-frontend/components/tenant/TenantSidebar.tsx
+  21:5  warning  'LogOut' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 141 problems (31 errors, 110 warnings)
+

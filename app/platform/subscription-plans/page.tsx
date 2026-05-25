@@ -10,7 +10,11 @@ export default function SubscriptionPlansPage() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
-    const [usagePlan, setUsagePlan] = useState<any>(null);
+    const [usagePlan, setUsagePlan] = useState<{
+        planName: string;
+        subscriptions: { total: number; active: number; trial: number; suspended: number };
+        revenue: { mrr: number; arr: number };
+    } | null>(null);
     const [isUsageModalOpen, setIsUsageModalOpen] = useState(false);
 
     const [formData, setFormData] = useState({
@@ -42,8 +46,9 @@ export default function SubscriptionPlansPage() {
             const response = await PlanService.getPlans();
             setPlans(response?.data || []);
             setError(null);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to fetch plans');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setError(error.response?.data?.message || 'Failed to fetch plans');
         } finally {
             setLoading(false);
         }
@@ -62,8 +67,9 @@ export default function SubscriptionPlansPage() {
             setEditingPlanId(null);
             resetForm();
             fetchPlans();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to save plan');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to save plan');
         } finally {
             setIsSubmitting(false);
         }
@@ -95,7 +101,7 @@ export default function SubscriptionPlansPage() {
         setFormData({
             name: plan.name,
             price: Number(plan.price),
-            billingCycle: plan.billingCycle as any,
+            billingCycle: plan.billingCycle as 'MONTHLY' | 'YEARLY',
             features: { ...plan.features },
             limits: { ...plan.limits }
         });
@@ -107,8 +113,9 @@ export default function SubscriptionPlansPage() {
             const usage = await PlanService.getPlanUsage(planId);
             setUsagePlan(usage);
             setIsUsageModalOpen(true);
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to fetch usage data');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to fetch usage data');
         }
     };
 
@@ -120,8 +127,9 @@ export default function SubscriptionPlansPage() {
                 await PlanService.activatePlan(plan.id);
             }
             fetchPlans();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to update status');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to update status');
         }
     };
 
@@ -130,17 +138,19 @@ export default function SubscriptionPlansPage() {
         try {
             await PlanService.deletePlan(id);
             fetchPlans();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to delete plan');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to delete plan');
         }
     };
 
-    const renderValue = (val: any) => {
+    const renderValue = (val: unknown): string => {
         if (!val) return '-';
-        if (typeof val === 'object') {
-            return val.name || val.id || JSON.stringify(val);
+        if (typeof val === 'object' && val !== null) {
+            const obj = val as Record<string, unknown>;
+            return String(obj.name || obj.id || JSON.stringify(obj));
         }
-        return val;
+        return String(val);
     };
 
     return (
@@ -218,7 +228,7 @@ export default function SubscriptionPlansPage() {
                                     <td className="py-8 px-10">
                                         <div className="flex flex-wrap gap-2 max-w-[300px]">
                                             {Object.entries(plan.features || {})
-                                                .filter(([_, enabled]) => enabled)
+                                                .filter(([enabled]) => !!enabled)
                                                 .map(([key], i) => (
                                                     <span key={i} className="px-2 py-1 bg-teal-50 text-teal-700 rounded-lg text-[8px] font-black uppercase tracking-widest border border-teal-100">
                                                         {key.replace(/_/g, ' ')}
@@ -334,7 +344,7 @@ export default function SubscriptionPlansPage() {
                                         <select
                                             disabled={!!editingPlanId}
                                             value={formData.billingCycle}
-                                            onChange={(e) => setFormData({ ...formData, billingCycle: e.target.value as any })}
+                                            onChange={(e) => setFormData({ ...formData, billingCycle: e.target.value as 'MONTHLY' | 'YEARLY' })}
                                             className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all disabled:opacity-50"
                                         >
                                             <option value="MONTHLY">MONTHLY</option>
@@ -390,7 +400,7 @@ export default function SubscriptionPlansPage() {
                                             <label key={feature} className="flex items-center space-x-3 p-4 bg-[#F1F5F9] rounded-2xl cursor-pointer hover:bg-teal-50 transition-all group">
                                                 <input
                                                     type="checkbox"
-                                                    checked={(formData.features as any)[feature]}
+                                                    checked={(formData.features as Record<string, boolean>)[feature]}
                                                     onChange={(e) => setFormData({
                                                         ...formData,
                                                         features: { ...formData.features, [feature]: e.target.checked }

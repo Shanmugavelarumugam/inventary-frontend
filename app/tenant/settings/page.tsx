@@ -2,7 +2,6 @@
 
 import React from 'react';
 import {
-    Settings,
     User,
     Building2,
     Shield,

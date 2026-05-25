@@ -4,19 +4,15 @@ import React, { useState, useEffect } from 'react';
 import {
     BarChart3,
     TrendingUp,
-    TrendingDown,
-    PieChart,
     Download,
     Calendar,
     ChevronDown,
-    ArrowUpRight,
     Target,
     Zap,
-    Users,
     Loader2,
     Package,
-    Activity,
-    Trophy
+    Trophy,
+    ArrowUpRight
 } from 'lucide-react';
 import AnalyticsService, { AdvancedStats, SalesTrendItem, TenantStats } from '@/lib/api/analytics';
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import Image from 'next/image';
 
 export default function PlatformHeader() {
     return (
@@ -37,7 +38,7 @@ export default function PlatformHeader() {
                             <span className="text-[9px] font-black text-[#0F766E] uppercase tracking-widest leading-none mt-1">Authorized</span>
                         </div>
                         <div className="w-12 h-12 bg-[#F1F5F9] rounded-2xl border-2 border-white overflow-hidden shadow-2xl shadow-teal-900/10 transition-transform group-hover:scale-110">
-                            <img src="https://ui-avatars.com/api/?name=Admin&background=0F766E&color=fff" alt="User" className="w-full h-full object-cover" />
+                            <Image src="https://ui-avatars.com/api/?name=Admin&background=0F766E&color=fff" alt="User" className="w-full h-full object-cover" width={48} height={48} unoptimized />
                         </div>
                     </div>
                 </div>

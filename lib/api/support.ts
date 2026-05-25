@@ -60,6 +60,7 @@ export interface TicketQuery {
     category?: string;
     tenantId?: string;
     assignedTo?: string;
+    search?: string;
 }
 
 export interface TicketResponse {
@@ -127,8 +128,17 @@ const SupportService = {
         return response.data;
     },
 
-    getStats: async (): Promise<any> => {
+    getStats: async (): Promise<Record<TicketStatus, number>> => {
         const response = await api.get('/platform/support/stats');
+        return response.data;
+    },
+
+    deleteTicket: async (id: string): Promise<void> => {
+        await api.delete(`/platform/support/tickets/${id}`);
+    },
+
+    addAttachment: async (id: string, fileUrl: string): Promise<SupportAttachment> => {
+        const response = await api.post(`/platform/support/tickets/${id}/attachments`, { fileUrl });
         return response.data;
     }
 };

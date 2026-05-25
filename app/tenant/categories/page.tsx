@@ -5,9 +5,7 @@ import {
     Search,
     Plus,
     Filter,
-    MoreHorizontal,
     Layers,
-    AlertCircle,
     Loader2,
     Trash2,
     Edit3,
@@ -21,13 +19,11 @@ import {
     Palette,
     Smile,
     ArrowUpDown,
-    Download,
     BarChart3,
     Microscope,
     Utensils,
     Store,
-    Database,
-    Boxes
+    Database
 } from 'lucide-react';
 
 import InventoryService, { 
@@ -46,6 +42,7 @@ export default function CategoriesPage() {
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const [sortDirection, setSortDirection] = useState<'ASC' | 'DESC'>('ASC');
     
     // Category form state
     const [formData, setFormData] = useState({
@@ -84,7 +81,6 @@ export default function CategoriesPage() {
     const canCreate = ['TENANT_ADMIN', 'BUSINESS_MANAGER', 'INVENTORY_MANAGER'].includes(role);
     const canEdit = ['TENANT_ADMIN', 'BUSINESS_MANAGER', 'INVENTORY_MANAGER'].includes(role);
     const canDelete = ['TENANT_ADMIN', 'BUSINESS_MANAGER'].includes(role);
-    const canViewAnalytics = ['TENANT_ADMIN', 'BUSINESS_MANAGER', 'FINANCE_MANAGER'].includes(role);
 
     // Domain Labels Mapping
     const getDomainContent = () => {
@@ -110,24 +106,25 @@ export default function CategoriesPage() {
         e.preventDefault();
         setSubmitting(true);
         try {
-            const payload = {
+            const payload: Partial<Category> = {
                 ...formData,
                 displayOrder: parseInt(formData.displayOrder),
                 parentCategoryId: formData.parentCategoryId || null
             };
 
             if (selectedCategory) {
-                await InventoryService.updateCategory(selectedCategory.id, payload as any);
+                await InventoryService.updateCategory(selectedCategory.id, payload);
             } else {
-                await InventoryService.createCategory(payload as any);
+                await InventoryService.createCategory(payload);
             }
             
             setIsEditModalOpen(false);
             resetForm();
             fetchData();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error saving category:', error);
-            alert(error || 'Failed to save category.');
+            const err = error as { response?: { data?: { message?: string } } };
+            alert(err.response?.data?.message || 'Failed to save category.');
         } finally {
             setSubmitting(false);
         }
@@ -139,8 +136,9 @@ export default function CategoriesPage() {
         try {
             await InventoryService.deleteCategory(id);
             fetchData();
-        } catch (error: any) {
-            alert(error || 'Failed to delete category');
+        } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            alert(err.response?.data?.message || 'Failed to delete category');
         }
     };
 
@@ -167,16 +165,43 @@ export default function CategoriesPage() {
         }
     };
 
-    const filteredCategories = categories.filter(c => 
-        c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-        c.code?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredCategories = categories
+        .filter(c => 
+            c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+            c.code?.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+        .sort((a, b) => {
+            const factor = sortDirection === 'ASC' ? 1 : -1;
+            return a.name.localeCompare(b.name) * factor;
+        });
 
     // Stats Calculation
     const totalCategories = categories.length;
     const parentCategoriesCount = categories.filter(c => !c.parentCategoryId).length;
     const subCategoriesCount = categories.filter(c => c.parentCategoryId).length;
     const inactiveCount = categories.filter(c => c.status === CategoryStatus.INACTIVE).length;
+
+    // Hierarchy Depth Calculation
+    const calculateMaxDepth = (items: Category[]): number => {
+        if (items.length === 0) return 0;
+        const categoryMap = new Map<string, Category>();
+        items.forEach(c => categoryMap.set(c.id, c));
+        
+        const getDepth = (id: string, currentDepth: number): number => {
+            const cat = categoryMap.get(id);
+            if (!cat || !cat.parentCategoryId) return currentDepth;
+            return getDepth(cat.parentCategoryId, currentDepth + 1);
+        };
+        
+        let maxDepth = 0;
+        items.forEach(c => {
+            const depth = getDepth(c.id, 1);
+            if (depth > maxDepth) maxDepth = depth;
+        });
+        return maxDepth;
+    };
+
+    const hierarchyDepth = calculateMaxDepth(categories);
 
     if (loading) {
         return (
@@ -247,7 +272,7 @@ export default function CategoriesPage() {
                         </div>
                     </div>
                     <h3 className="text-slate-400 text-[10px] font-black uppercase tracking-wider mb-1">Hierarchy Depth</h3>
-                    <p className="text-4xl font-bold text-[#191c1e] font-headline">2 Levels</p>
+                    <p className="text-4xl font-bold text-[#191c1e] font-headline">{hierarchyDepth} {hierarchyDepth === 1 ? 'Level' : 'Levels'}</p>
                 </div>
                 <div className="bg-white p-6 rounded-3xl shadow-[0px_12px_32px_rgba(25,28,30,0.04)] border border-slate-100">
                     <div className="flex items-center justify-between mb-4">
@@ -277,7 +302,10 @@ export default function CategoriesPage() {
                         <button className="p-4 bg-white rounded-2xl text-slate-400 hover:text-emerald-500 transition-colors shadow-sm">
                             <Filter size={20} />
                         </button>
-                        <button className="p-4 bg-white rounded-2xl text-slate-400 hover:text-emerald-500 transition-colors shadow-sm">
+                        <button 
+                            onClick={() => setSortDirection(prev => prev === 'ASC' ? 'DESC' : 'ASC')}
+                            className={`p-4 bg-white rounded-2xl transition-colors shadow-sm ${sortDirection === 'DESC' ? 'text-emerald-500' : 'text-slate-400 hover:text-emerald-500'}`}
+                        >
                             <ArrowUpDown size={20} />
                         </button>
                     </div>
@@ -302,7 +330,10 @@ export default function CategoriesPage() {
                                         <div className="flex items-center gap-4">
                                             <div 
                                                 className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm"
-                                                style={{ backgroundColor: category.color + '10', color: category.color }}
+                                                style={{ 
+                                                    backgroundColor: (category.color || '#64748b') + '10', 
+                                                    color: category.color || '#64748b' 
+                                                }}
                                             >
                                                 {category.icon || <Tag size={20} />}
                                             </div>

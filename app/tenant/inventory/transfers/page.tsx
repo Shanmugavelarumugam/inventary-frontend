@@ -6,8 +6,6 @@ import {
     Truck, 
     ArrowRight, 
     Package, 
-    Calendar, 
-    MoreVertical,
     CheckCircle2,
     X,
     Plus,
@@ -15,15 +13,12 @@ import {
     FileText,
     Boxes,
     Building2,
-    AlertCircle,
-    Download
+    AlertCircle
 } from 'lucide-react';
-import BranchesService, { Branch, StockTransfer, TransferStatus } from '@/lib/api/branches';
+import BranchesService, { Branch } from '@/lib/api/branches';
+import TransfersService, { StockTransfer, StockTransferStatus } from '@/lib/api/transfers';
 import InventoryService, { Product } from '@/lib/api/inventory';
-import { useAuth } from '@/hooks/useAuth';
-
 export default function StockTransfersPage() {
-    const { user } = useAuth();
     const [transfers, setTransfers] = useState<StockTransfer[]>([]);
     const [branches, setBranches] = useState<Branch[]>([]);
     const [products, setProducts] = useState<Product[]>([]);
@@ -44,13 +39,13 @@ export default function StockTransfersPage() {
         setLoading(true);
         try {
             const [transData, branchData, prodData] = await Promise.all([
-                BranchesService.getTransfers(),
+                TransfersService.getTransfers(),
                 BranchesService.getBranches(),
                 InventoryService.getProducts()
             ]);
             setTransfers(transData);
             setBranches(branchData);
-            setProducts(prodData);
+            setProducts(prodData.items);
         } catch (error) {
             console.error('Failed to fetch logistics data:', error);
         } finally {
@@ -72,10 +67,10 @@ export default function StockTransfersPage() {
         setFormData({ ...formData, items: newItems });
     };
 
-    const updateItem = (index: number, field: string, value: any) => {
-        const newItems = [...formData.items] as any;
+    const updateItem = (index: number, field: string, value: string) => {
+        const newItems = [...formData.items] as Array<Record<string, string>>;
         newItems[index][field] = value;
-        setFormData({ ...formData, items: newItems });
+        setFormData({ ...formData, items: newItems as Array<{ productId: string; quantity: string }> });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -86,7 +81,7 @@ export default function StockTransfersPage() {
         }
         setSubmitting(true);
         try {
-            await BranchesService.initiateTransfer({
+            await TransfersService.initiateTransfer({
                 ...formData,
                 items: formData.items.map(item => ({
                     ...item,
@@ -97,7 +92,8 @@ export default function StockTransfersPage() {
             setFormData({ fromBranchId: '', toBranchId: '', notes: '', items: [{ productId: '', quantity: '1' }] });
             fetchData();
         } catch (error) {
-            alert('Failed to initiate transfer');
+            console.error(error);
+            alert('Failed to process transfer');
         } finally {
             setSubmitting(false);
         }
@@ -106,9 +102,9 @@ export default function StockTransfersPage() {
     const handleReceive = async (id: string) => {
         if (!confirm('Confirm receiving these items to your branch inventory?')) return;
         try {
-            await BranchesService.receiveTransfer(id);
+            await TransfersService.receiveTransfer(id);
             fetchData();
-        } catch (error) {
+        } catch {
             alert('Failed to update inventory status');
         }
     };
@@ -142,10 +138,10 @@ export default function StockTransfersPage() {
             {/* Quick Stats */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 {[
-                    { label: 'In Transit', value: transfers.filter(t => t.status === TransferStatus.SHIPPED).length, icon: <Truck />, color: 'blue' },
-                    { label: 'Received', value: transfers.filter(t => t.status === TransferStatus.RECEIVED).length, icon: <CheckCircle2 />, color: 'emerald' },
+                    { label: 'In Transit', value: transfers.filter(t => t.status === StockTransferStatus.IN_TRANSIT).length, icon: <Truck />, color: 'blue' },
+                    { label: 'Received', value: transfers.filter(t => t.status === StockTransferStatus.RECEIVED).length, icon: <CheckCircle2 />, color: 'emerald' },
                     { label: 'Active Branches', value: branches.length, icon: <Building2 />, color: 'teal' },
-                    { label: 'Total Volume', value: transfers.reduce((acc, t) => acc + t.items.reduce((sum, i) => sum + Number(i.quantity), 0), 0), icon: <Package />, color: 'slate' }
+                    { label: 'Total Volume', value: transfers.reduce((acc: number, t) => acc + t.items.reduce((sum: number, i) => sum + Number(i.quantity), 0), 0), icon: <Package />, color: 'slate' }
                 ].map((stat, i) => (
                     <div key={i} className="bg-white border border-slate-200 rounded-[32px] p-6 shadow-sm group hover:scale-[1.02] transition-all duration-300">
                         <div className="flex items-center gap-4">
@@ -227,18 +223,18 @@ export default function StockTransfersPage() {
                                                 <Package size={16} className="text-slate-300" />
                                                 <span className="font-bold text-slate-900">{t.items.length} Items</span>
                                             </div>
-                                            <span className="text-[10px] font-black text-slate-400 uppercase">{t.items.reduce((s, i) => s + Number(i.quantity), 0)} Units</span>
+                                            <span className="text-[10px] font-black text-slate-400 uppercase">{t.items.reduce((s: number, i) => s + Number(i.quantity), 0)} Units</span>
                                         </td>
                                         <td className="px-8 py-6 text-center">
                                             <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border ${
-                                                t.status === TransferStatus.RECEIVED ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
-                                                t.status === TransferStatus.SHIPPED ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-slate-100 text-slate-500'
+                                                t.status === StockTransferStatus.RECEIVED ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
+                                                t.status === StockTransferStatus.IN_TRANSIT ? 'bg-blue-50 text-blue-600 border-blue-100' : 'bg-slate-100 text-slate-500'
                                             }`}>
                                                 {t.status}
                                             </span>
                                         </td>
                                         <td className="px-8 py-6 text-right">
-                                            {t.status === TransferStatus.SHIPPED && (
+                                            {t.status === StockTransferStatus.IN_TRANSIT && (
                                                 <button 
                                                     onClick={() => handleReceive(t.id)}
                                                     className="px-6 py-3 bg-teal-600 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-teal-700 shadow-xl shadow-teal-500/20 transition-all flex items-center gap-2 ml-auto"

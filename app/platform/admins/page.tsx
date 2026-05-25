@@ -55,20 +55,24 @@ export default function PlatformStaffPage() {
         name: '',
         email: '',
         password: '',
-        role: 'PLATFORM_ADMIN'
+        platformRole: 'PLATFORM_ADMIN' as 'ROOT' | 'PLATFORM_ADMIN' | 'SUPPORT_ADMIN'
     });
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
 
     useEffect(() => {
-        fetchAdmins();
-    }, [fetchAdmins]);
+        const delayDebounceFn = setTimeout(() => {
+            fetchAdmins(searchQuery);
+        }, 500);
+
+        return () => clearTimeout(delayDebounceFn);
+    }, [fetchAdmins, searchQuery]);
 
     const openCreateModal = () => {
         setModalMode('create');
         const defaultRole = currentUser?.platformRole === 'PLATFORM_ADMIN' ? 'SUPPORT_ADMIN' : 'PLATFORM_ADMIN';
-        setFormData({ name: '', email: '', password: '', role: defaultRole });
+        setFormData({ name: '', email: '', password: '', platformRole: defaultRole as 'ROOT' | 'PLATFORM_ADMIN' | 'SUPPORT_ADMIN' });
         setFormError(null);
         setIsModalOpen(true);
     };
@@ -76,7 +80,7 @@ export default function PlatformStaffPage() {
     const openEditModal = (admin: Admin) => {
         setModalMode('edit');
         setSelectedAdmin(admin);
-        setFormData({ name: admin.name, email: admin.email, password: '', role: admin.platformRole });
+        setFormData({ name: admin.name, email: admin.email, password: '', platformRole: admin.platformRole });
         setFormError(null);
         setIsModalOpen(true);
     };
@@ -102,8 +106,9 @@ export default function PlatformStaffPage() {
                 await resetPassword(selectedAdmin.id, formData.password);
             }
             setIsModalOpen(false);
-        } catch (err: any) {
-            setFormError(err);
+        } catch (err: unknown) {
+            const error = err as string | { message?: string };
+            setFormError(typeof error === 'string' ? error : error.message || 'An error occurred');
         } finally {
             setSubmitting(false);
         }
@@ -130,8 +135,8 @@ export default function PlatformStaffPage() {
                         await activateAdmin(admin.id);
                     }
                     setConfirmModal(prev => ({ ...prev, isOpen: false }));
-                } catch (err: any) {
-                    alert(err);
+                } catch (err: unknown) {
+                    alert(String(err));
                 }
             }
         });
@@ -150,23 +155,14 @@ export default function PlatformStaffPage() {
                 try {
                     await deleteAdmin(admin.id);
                     setConfirmModal(prev => ({ ...prev, isOpen: false }));
-                } catch (err: any) {
-                    alert(err);
+                } catch (err: unknown) {
+                    alert(String(err));
                 }
             }
         });
     };
 
-    const filteredAdmins = (admins || []).filter((admin: Admin) => {
-        const matchesSearch = admin.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            admin.email.toLowerCase().includes(searchQuery.toLowerCase());
-
-        if (currentUser?.platformRole === 'PLATFORM_ADMIN') {
-            return matchesSearch && admin.platformRole === 'SUPPORT_ADMIN';
-        }
-
-        return matchesSearch;
-    });
+    const filteredAdmins = admins || [];
 
     return (
         <div className="max-w-[1400px] mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000 font-sans selection:bg-teal-100 selection:text-teal-900">
@@ -463,8 +459,8 @@ export default function PlatformStaffPage() {
                                                 </div>
                                             ) : (
                                                 <select
-                                                    value={formData.role}
-                                                    onChange={e => setFormData({ ...formData, role: e.target.value })}
+                                                    value={formData.platformRole}
+                                                    onChange={e => setFormData({ ...formData, platformRole: e.target.value as 'ROOT' | 'PLATFORM_ADMIN' | 'SUPPORT_ADMIN' })}
                                                     className="w-full px-6 py-5 bg-[#F1F5F9] border border-transparent rounded-[24px] focus:bg-white focus:border-[#0F766E] transition-all font-black text-[#0F172A] outline-none appearance-none tracking-widest text-[11px] uppercase"
                                                 >
                                                     <option value="PLATFORM_ADMIN">PLATFORM ADMIN</option>

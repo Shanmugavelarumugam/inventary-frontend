@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import api from '@/lib/api/axios';
 import { useRouter } from 'next/navigation';
 
-interface User {
+export interface User {
     id: string;
     name: string;
     email: string;
@@ -12,6 +12,7 @@ interface User {
     businessId: string | null;
     platformRole: 'ROOT' | 'PLATFORM_ADMIN' | 'SUPPORT_ADMIN' | null;
     role: string | null;
+    settings?: Record<string, unknown>;
 }
 
 interface LoginResponse {
@@ -47,11 +48,18 @@ export const useAuth = () => {
     const router = useRouter();
 
     useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
-        }
-        setLoading(false);
+        const initializeAuth = async () => {
+            const storedUser = localStorage.getItem('user');
+            if (storedUser) {
+                try {
+                    setUser(JSON.parse(storedUser));
+                } catch (e) {
+                    console.error('Failed to parse stored user', e);
+                }
+            }
+            setLoading(false);
+        };
+        initializeAuth();
     }, []);
 
     const login = async (email: string, password: string, companyCode?: string) => {
@@ -76,19 +84,23 @@ export const useAuth = () => {
 
             setUser(userData);
             return userData;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Login error:', error);
-            throw error.response?.data?.message || 'Login failed. Please check your credentials.';
+            const err = error as { response?: { data?: { message?: string } } };
+            const message = err.response?.data?.message || 'Login failed. Please check your credentials.';
+            throw message;
         }
     };
 
-    const register = async (data: any) => {
+    const register = async (data: Record<string, unknown>) => {
         try {
             const response = await api.post<RegisterResponse>('/auth/register', data);
             return response.data;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Registration error:', error);
-            throw error.response?.data?.message || 'Registration failed. Please try again.';
+            const err = error as { response?: { data?: { message?: string } } };
+            const message = err.response?.data?.message || 'Registration failed. Please try again.';
+            throw message;
         }
     };
 

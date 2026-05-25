@@ -89,7 +89,7 @@ export default function AutomationFeaturePage() {
                 <Zap className="w-6 h-6" />
               </div>
               <h3 className="text-xl font-bold text-slate-900">Instant Execution</h3>
-              <p className="text-slate-600 leading-relaxed">Rules run in real-time as orders process. Never miss a low stock window or delay a VIP customer's shipment.</p>
+              <p className="text-slate-600 leading-relaxed">Rules run in real-time as orders process. Never miss a low stock window or delay a VIP customer&apos;s shipment.</p>
             </div>
             <div className="space-y-4 p-6 rounded-3xl hover:bg-slate-50 transition-colors">
               <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mb-6">

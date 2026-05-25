@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import SupportService, { SupportTicket, SupportMessage, TicketStatus } from '@/lib/api/support';
+import SupportService, { SupportTicket, TicketStatus } from '@/lib/api/support';
 import {
-    Search, Filter, Send, User, Shield, Clock,
+    Search, Send, Shield, Clock,
     MoreHorizontal, CheckCircle2, AlertCircle,
-    MessageCircle, Users, ExternalLink, ChevronRight, X
+    ExternalLink, X
 } from 'lucide-react';
 
 export default function PlatformSupportPage() {
@@ -14,19 +14,21 @@ export default function PlatformSupportPage() {
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
     const [reply, setReply] = useState('');
-    const [stats, setStats] = useState<any>(null);
+    const [stats, setStats] = useState<Record<string, number> | null>(null);
     const [filterStatus, setFilterStatus] = useState<string>('');
+    const [searchQuery, setSearchQuery] = useState<string>('');
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
 
-    const fetchTickets = useCallback(async () => {
+    const fetchTickets = useCallback(async (search?: string) => {
         try {
             setLoading(true);
             const response = await SupportService.getAllTickets({
-                status: filterStatus as any || undefined
+                status: (filterStatus as TicketStatus) || undefined,
+                search: search || undefined
             });
             setTickets(response.data);
 
@@ -35,26 +37,53 @@ export default function PlatformSupportPage() {
                 const details = await SupportService.getPlatformTicketDetails(selectedTicket.id);
                 setSelectedTicket(details);
             }
-        } catch (err) {
+        } catch (err: unknown) {
             console.error('Failed to fetch tickets:', err);
         } finally {
             setLoading(false);
         }
-    }, [filterStatus, selectedTicket?.id]);
+    }, [filterStatus, selectedTicket]);
 
     const fetchStats = async () => {
         try {
             const data = await SupportService.getStats();
             setStats(data);
-        } catch (err) {
+        } catch (err: unknown) {
             console.error('Failed to fetch stats:', err);
         }
     };
 
     useEffect(() => {
-        fetchTickets();
+        const delayDebounceFn = setTimeout(() => {
+            fetchTickets(searchQuery);
+        }, 500);
+
+        return () => clearTimeout(delayDebounceFn);
+    }, [filterStatus, searchQuery, fetchTickets]);
+
+    useEffect(() => {
         fetchStats();
-    }, [filterStatus]);
+    }, []);
+
+    useEffect(() => {
+        let pollInterval: NodeJS.Timeout;
+
+        if (selectedTicket) {
+            pollInterval = setInterval(async () => {
+                try {
+                    const details = await SupportService.getPlatformTicketDetails(selectedTicket.id);
+                    // Only update if message count changed to prevent jitter
+                    if (details.messages?.length !== selectedTicket.messages?.length) {
+                        setSelectedTicket(details);
+                    }
+                } catch (err) {
+                    console.error('Polling failed:', err);
+                }
+            }, 5000);
+        }
+
+        return () => clearInterval(pollInterval);
+    }, [selectedTicket]);
 
     useEffect(() => {
         scrollToBottom();
@@ -64,7 +93,7 @@ export default function PlatformSupportPage() {
         try {
             const details = await SupportService.getPlatformTicketDetails(ticket.id);
             setSelectedTicket(details);
-        } catch (err) {
+        } catch (err: unknown) {
             console.error('Failed to get ticket details:', err);
         }
     };
@@ -80,7 +109,8 @@ export default function PlatformSupportPage() {
             const details = await SupportService.getPlatformTicketDetails(selectedTicket.id);
             setSelectedTicket(details);
             fetchTickets(); // Refresh list to update status/last message
-        } catch (err) {
+        } catch (error) {
+            console.error(error);
             alert('Failed to send reply');
         } finally {
             setSending(false);
@@ -94,8 +124,47 @@ export default function PlatformSupportPage() {
             const details = await SupportService.getPlatformTicketDetails(selectedTicket.id);
             setSelectedTicket(details);
             fetchTickets();
-        } catch (err) {
+        } catch (error) {
+            console.error(error);
             alert('Failed to update status');
+        }
+    };
+
+    const handleDeleteTicket = async () => {
+        if (!selectedTicket || !confirm('Are you sure you want to PERMANENTLY delete this ticket?')) return;
+        try {
+            await SupportService.deleteTicket(selectedTicket.id);
+            setSelectedTicket(null);
+            fetchTickets();
+            fetchStats();
+        } catch (error) {
+            console.error(error);
+            alert('Failed to delete ticket');
+        }
+    };
+
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !selectedTicket) return;
+
+        try {
+            setSending(true);
+            // Simulate file upload to get a URL (In real app, this would be S3/Firebase)
+            const simulatedUrl = `https://storage.platform.com/attachments/${Date.now()}-${file.name}`;
+            
+            await SupportService.addAttachment(selectedTicket.id, simulatedUrl);
+            
+            // Also add a message notifying about the attachment
+            await SupportService.replyToTicketAsPlatform(selectedTicket.id, `📎 Attached file: ${file.name}`);
+            
+            const details = await SupportService.getPlatformTicketDetails(selectedTicket.id);
+            setSelectedTicket(details);
+        } catch (error) {
+            console.error(error);
+            alert('Failed to upload attachment');
+        } finally {
+            setSending(false);
+            if (e.target) e.target.value = '';
         }
     };
 
@@ -126,7 +195,13 @@ export default function PlatformSupportPage() {
             {/* Header / Stats */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-4xl font-black text-[#0F172A] tracking-tighter">Support Center</h1>
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-4xl font-black text-[#0F172A] tracking-tighter">Support Center</h1>
+                        <div className="flex items-center gap-1.5 px-3 py-1 bg-teal-50 text-teal-600 rounded-full border border-teal-100 animate-pulse">
+                            <div className="w-1.5 h-1.5 bg-teal-500 rounded-full"></div>
+                            <span className="text-[9px] font-black uppercase tracking-widest">Live Connection</span>
+                        </div>
+                    </div>
                     <p className="text-[#475569] font-medium opacity-60">Manage tenant requests and system health.</p>
                 </div>
 
@@ -157,6 +232,8 @@ export default function PlatformSupportPage() {
                             <input
                                 type="text"
                                 placeholder="Search tickets..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full bg-slate-50 border-none rounded-xl py-3 pl-11 text-sm font-medium focus:ring-2 focus:ring-teal-500/20"
                             />
                         </div>
@@ -240,26 +317,58 @@ export default function PlatformSupportPage() {
                                             </span>
                                         </div>
                                         <p className="text-xs font-bold text-slate-400 flex items-center gap-2">
-                                            {selectedTicket.tenant?.name} • Ticket ID: {selectedTicket.id.split('-')[0]}
+                                            <a 
+                                                href={`/platform/tenants?search=${selectedTicket.tenant?.name}`}
+                                                className="hover:text-teal-600 hover:underline transition-colors flex items-center gap-1"
+                                            >
+                                                {selectedTicket.tenant?.name}
+                                                <ExternalLink className="w-3 h-3" />
+                                            </a> 
+                                            • Ticket ID: {selectedTicket.id.split('-')[0]}
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    <select
-                                        className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest focus:ring-2 focus:ring-teal-500/20"
-                                        value={selectedTicket.status}
-                                        onChange={(e) => handleUpdateStatus(e.target.value as any)}
-                                    >
-                                        <option value="OPEN">Open</option>
-                                        <option value="IN_PROGRESS">In Progress</option>
-                                        <option value="WAITING_CUSTOMER">Waiting</option>
-                                        <option value="RESOLVED">Resolved</option>
-                                        <option value="CLOSED">Closed</option>
-                                    </select>
-                                    <button className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-white transition-all shadow-sm">
-                                        <MoreHorizontal className="w-5 h-5" />
-                                    </button>
-                                </div>
+                                    <div className="flex items-center gap-2">
+                                        <select
+                                            className="bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest focus:ring-2 focus:ring-teal-500/20 shadow-sm"
+                                            value={selectedTicket.status}
+                                            onChange={(e) => handleUpdateStatus(e.target.value as TicketStatus)}
+                                        >
+                                            <option value="OPEN">Open</option>
+                                            <option value="IN_PROGRESS">In Progress</option>
+                                            <option value="WAITING_CUSTOMER">Waiting</option>
+                                            <option value="RESOLVED">Resolved</option>
+                                            <option value="CLOSED">Closed</option>
+                                        </select>
+                                        <div className="relative group/menu">
+                                            <button 
+                                                className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-white transition-all shadow-sm group-hover/menu:border-teal-500 group-hover/menu:text-teal-600"
+                                            >
+                                                <MoreHorizontal className="w-5 h-5" />
+                                            </button>
+                                            <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl border border-slate-100 shadow-xl opacity-0 invisible group-hover/menu:opacity-100 group-hover/menu:visible transition-all z-50 p-2">
+                                                <button 
+                                                    onClick={() => handleUpdateStatus('RESOLVED')}
+                                                    className="w-full flex items-center gap-3 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors"
+                                                >
+                                                    <CheckCircle2 className="w-4 h-4" /> Mark Resolved
+                                                </button>
+                                                <button 
+                                                    onClick={() => handleUpdateStatus('CLOSED')}
+                                                    className="w-full flex items-center gap-3 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-50 rounded-xl transition-colors"
+                                                >
+                                                    <AlertCircle className="w-4 h-4" /> Archive Ticket
+                                                </button>
+                                                <div className="h-px bg-slate-50 my-1"></div>
+                                                <button 
+                                                    onClick={handleDeleteTicket}
+                                                    className="w-full flex items-center gap-3 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                                                >
+                                                    <X className="w-4 h-4" /> Delete Permanently
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                             </div>
 
                             {/* Messages List */}
@@ -283,6 +392,15 @@ export default function PlatformSupportPage() {
                                                     : 'bg-white text-slate-700 border border-slate-100 rounded-tl-none'
                                                 }`}>
                                                 {msg.message}
+                                                {selectedTicket.attachments?.filter(a => a.uploadedBy === msg.senderId && Math.abs(new Date(a.createdAt).getTime() - new Date(msg.createdAt).getTime()) < 5000).map(att => (
+                                                    <div key={att.id} className="mt-4 p-3 bg-white/10 rounded-xl border border-white/10 flex items-center gap-3">
+                                                        <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center text-xs">📄</div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-[10px] font-black uppercase truncate">Attachment</p>
+                                                            <a href={att.fileUrl} target="_blank" className="text-[9px] opacity-60 hover:opacity-100 truncate block">View File</a>
+                                                        </div>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </div>
                                     </div>
@@ -296,18 +414,32 @@ export default function PlatformSupportPage() {
                                     <textarea
                                         rows={2}
                                         placeholder="Type your response..."
-                                        className="w-full bg-slate-50 border-none rounded-[28px] p-6 pr-20 text-sm font-medium focus:ring-2 focus:ring-teal-500/20 transition-all resize-none shadow-inner"
+                                        className="w-full bg-slate-50 border-none rounded-[28px] p-6 pr-32 text-sm font-medium focus:ring-2 focus:ring-teal-500/20 transition-all resize-none shadow-inner"
                                         value={reply}
                                         onChange={(e) => setReply(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendReply())}
                                     />
-                                    <button
-                                        onClick={handleSendReply}
-                                        disabled={!reply.trim() || sending}
-                                        className="absolute right-4 bottom-4 w-12 h-12 bg-teal-600 text-white rounded-2xl flex items-center justify-center hover:bg-teal-700 active:scale-90 transition-all shadow-lg shadow-teal-500/20 disabled:opacity-30 disabled:hover:bg-teal-600 disabled:scale-100"
-                                    >
-                                        <Send className="w-5 h-5" />
-                                    </button>
+                                    <div className="absolute right-4 bottom-4 flex items-center gap-2">
+                                        <input 
+                                            type="file" 
+                                            id="ticket-upload" 
+                                            className="hidden" 
+                                            onChange={handleFileUpload}
+                                        />
+                                        <label 
+                                            htmlFor="ticket-upload"
+                                            className="w-12 h-12 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center hover:bg-slate-200 cursor-pointer transition-all active:scale-95"
+                                        >
+                                            <ExternalLink className="w-5 h-5 rotate-45" />
+                                        </label>
+                                        <button
+                                            onClick={handleSendReply}
+                                            disabled={!reply.trim() || sending}
+                                            className="w-12 h-12 bg-teal-600 text-white rounded-2xl flex items-center justify-center hover:bg-teal-700 active:scale-90 transition-all shadow-lg shadow-teal-500/20 disabled:opacity-30 disabled:hover:bg-teal-600 disabled:scale-100"
+                                        >
+                                            <Send className="w-5 h-5" />
+                                        </button>
+                                    </div>
                                 </div>
                                 <div className="flex items-center gap-4 mt-4 text-[10px] font-black text-slate-300 uppercase tracking-widest pl-2">
                                     <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" /> Press Enter to send</span>

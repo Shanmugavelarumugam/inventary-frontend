@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import TenantService from '@/lib/api/tenants';
 import { useAuth } from '@/hooks/useAuth';
@@ -13,8 +13,8 @@ interface Tenant {
     plan: string | null;
     createdAt: string;
     isSubscriptionActive: boolean;
-    revenue?: string; // Optional if not in list all response
-    email?: string;   // Optional
+    totalRevenue?: number;
+    email?: string;
 }
 
 export default function TenantsPage() {
@@ -39,41 +39,36 @@ export default function TenantsPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
-    useEffect(() => {
-        fetchTenants();
-    }, [meta.page, statusFilter]);
-
-    const fetchTenants = async () => {
+    const fetchTenants = useCallback(async () => {
         try {
             setLoading(true);
-            const response = await TenantService.getTenants(meta.page, meta.limit);
-            // Filter locally for now as the server might not support status/search query params yet
-            // If the server supports it, we should move it to the query params
+            const response = await TenantService.getTenants(meta.page, meta.limit, searchQuery, statusFilter);
             setTenants(response?.data || []);
             setMeta(response?.meta || { total: 0, page: 1, limit: 10, totalPages: 1 });
             setError(null);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to fetch tenants');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            const message = error.response?.data?.message || 'Failed to fetch tenants';
+            setError(message);
         } finally {
             setLoading(false);
         }
-    };
+    }, [meta.page, meta.limit, searchQuery, statusFilter]);
 
-    const filteredTenants = (tenants || []).filter(t => {
-        if (!t) return false;
-        const matchesSearch = (t.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (t.companyCode || '').toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesStatus = statusFilter === 'ALL' || (t.status || '').toUpperCase() === statusFilter.toUpperCase();
-        return matchesSearch && matchesStatus;
-    });
+    useEffect(() => {
+        const delayDebounceFn = setTimeout(() => {
+            fetchTenants();
+        }, 500);
+
+        return () => clearTimeout(delayDebounceFn);
+    }, [meta.page, statusFilter, searchQuery, fetchTenants]);
+
+
 
     const handleCreateTenant = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
             setIsSubmitting(true);
-            console.log('Sending Create Tenant Payload:', formData);
-            // Temporary alert to verify payload on user's screen
-            window.alert('Sending payload: ' + JSON.stringify(formData));
             await TenantService.createTenant(formData);
             setIsCreateModalOpen(false);
             setFormData({ 
@@ -87,9 +82,10 @@ export default function TenantsPage() {
                 address: ''
             });
             fetchTenants();
-        } catch (err: any) {
-            console.error('Create tenant error:', err.response?.data || err);
-            alert(err.response?.data?.message || 'Failed to create tenant');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            console.error('Create tenant error:', error.response?.data || error);
+            alert(error.response?.data?.message || 'Failed to create tenant');
         } finally {
             setIsSubmitting(false);
         }
@@ -100,8 +96,9 @@ export default function TenantsPage() {
         try {
             await TenantService.suspendTenant(id);
             fetchTenants();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to suspend tenant');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to suspend tenant');
         }
     };
 
@@ -109,13 +106,16 @@ export default function TenantsPage() {
         try {
             await TenantService.activateTenant(id);
             fetchTenants();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to activate tenant');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to activate tenant');
         }
     };
 
-    const getStatusColor = (status: any) => {
-        const s = typeof status === 'object' ? (status?.id || status?.name || '') : (status || '');
+    const getStatusColor = (status: string | { id?: string; name?: string } | null | undefined) => {
+        const s = (typeof status === 'object' && status !== null) 
+            ? (status.id || status.name || '') 
+            : (status || '');
         switch (s.toUpperCase()) {
             case 'ACTIVE': return '#22C55E';
             case 'TRIAL': return '#F59E0B';
@@ -124,15 +124,16 @@ export default function TenantsPage() {
         }
     };
 
-    const renderValue = (val: any) => {
+    const renderValue = (val: unknown): string => {
         if (!val) return '-';
-        if (typeof val === 'object') {
-            return val.name || val.id || JSON.stringify(val);
+        if (typeof val === 'object' && val !== null) {
+            const obj = val as Record<string, unknown>;
+            return String(obj.name || obj.id || JSON.stringify(obj));
         }
-        return val;
+        return String(val);
     };
 
-    const formatPlanName = (plan: any) => {
+    const formatPlanName = (plan: unknown) => {
         const val = renderValue(plan);
         if (val === 'STARTER') return 'FREE';
         if (val === 'GROWTH' || val === 'PRO') return 'BASIC';
@@ -207,7 +208,7 @@ export default function TenantsPage() {
                     ))}
                 </div>
                 <div className="px-5 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-30">
-                    Showing {filteredTenants.length} of {meta.total} Tenants
+                    Showing {tenants.length} of {meta.total} Tenants
                 </div>
             </div>
 
@@ -238,12 +239,13 @@ export default function TenantsPage() {
                                 <th className="text-left py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Tenant Profile</th>
                                 <th className="text-left py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Plan</th>
                                 <th className="text-left py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Created At</th>
+                                <th className="text-left py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Revenue</th>
                                 <th className="text-left py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Status</th>
                                 <th className="text-right py-6 px-10 text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-60">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#F1F5F9]">
-                            {filteredTenants.map((tenant, index) => (
+                            {tenants.map((tenant, index) => (
                                 <tr key={tenant.businessId || `tenant-${index}`} className="hover:bg-[#F1F5F9]/40 transition-all group">
                                     <td className="py-8 px-10">
                                         <div className="flex items-center">
@@ -269,6 +271,11 @@ export default function TenantsPage() {
                                     <td className="py-8 px-10">
                                         <span className="text-sm font-black text-[#0F172A] tracking-tighter">
                                             {tenant?.createdAt ? new Date(tenant.createdAt).toLocaleDateString() : '-'}
+                                        </span>
+                                    </td>
+                                    <td className="py-8 px-10">
+                                        <span className="text-xs font-black text-[#0F172A] tracking-tighter leading-none">
+                                            ₹{Number(tenant?.totalRevenue || 0).toLocaleString()}
                                         </span>
                                     </td>
                                     <td className="py-8 px-10">
@@ -314,7 +321,7 @@ export default function TenantsPage() {
                 {/* Pagination Control */}
                 <div className="p-10 bg-[#F1F5F9]/30 border-t border-[#F1F5F9] flex items-center justify-between">
                     <p className="text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] opacity-40">
-                        Showing {filteredTenants.length} of {meta.total} Tenants
+                        Showing {tenants.length} of {meta.total} Tenants
                     </p>
                     <div className="flex space-x-4">
                         <button

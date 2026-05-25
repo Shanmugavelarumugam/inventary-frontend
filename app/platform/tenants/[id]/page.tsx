@@ -27,6 +27,20 @@ interface TenantDetails {
     };
 }
 
+interface TenantUser {
+    userId: string;
+    name: string;
+    email: string;
+    role: string;
+}
+
+interface Plan {
+    id: string;
+    name: string;
+    price: number;
+    billingCycle: string;
+}
+
 export default function TenantDetailsPage() {
     const { user: currentUser } = useAuth();
     const params = useParams();
@@ -39,8 +53,8 @@ export default function TenantDetailsPage() {
     const [isActionLoading, setIsActionLoading] = useState(false);
     const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
     const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
-    const [users, setUsers] = useState<any[]>([]);
-    const [plans, setPlans] = useState<any[]>([]);
+    const [users, setUsers] = useState<TenantUser[]>([]);
+    const [plans, setPlans] = useState<Plan[]>([]);
 
     const [editFormData, setEditFormData] = useState({
         name: '',
@@ -60,6 +74,7 @@ export default function TenantDetailsPage() {
             fetchUsers();
             fetchPlans();
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [tenantId]);
 
     const fetchPlans = async () => {
@@ -81,15 +96,16 @@ export default function TenantDetailsPage() {
             setTenant(data);
             setEditFormData({
                 name: data?.name || '',
-                status: (data?.status || 'ACTIVE') as any,
+                status: (data?.status || 'ACTIVE') as 'ACTIVE' | 'SUSPENDED' | 'TRIAL',
                 domainType: data?.domainType || 'pharmacy',
                 phone: data?.phone || '',
                 email: data?.email || '',
                 address: data?.address || ''
             });
             setError(null);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to fetch tenant details');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setError(error.response?.data?.message || 'Failed to fetch tenant details');
         } finally {
             setLoading(false);
         }
@@ -99,7 +115,7 @@ export default function TenantDetailsPage() {
         try {
             const response = await TenantService.getTenantUsers(tenantId);
             setUsers(response.data);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Failed to fetch users', err);
         }
     };
@@ -111,8 +127,9 @@ export default function TenantDetailsPage() {
             await TenantService.assignPlan(tenantId, { planId: planFormData.planId });
             setIsPlanModalOpen(false);
             fetchTenantDetails(); // Refresh to show new plan
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to assign plan');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to assign plan');
         } finally {
             setIsActionLoading(false);
         }
@@ -125,8 +142,9 @@ export default function TenantDetailsPage() {
             await TenantService.updateTenant(tenantId, editFormData);
             setIsUpdateModalOpen(false);
             fetchTenantDetails();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to update profile');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to update profile');
         } finally {
             setIsActionLoading(false);
         }
@@ -141,22 +159,24 @@ export default function TenantDetailsPage() {
             // In a real scenario, we might need the admin user ID from the tenant details
             await TenantService.resetUserPassword(tenant?.adminUserId || '', { newPassword });
             alert('Password reset successfully');
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to reset password');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to reset password');
         } finally {
             setIsActionLoading(false);
         }
     };
 
-    const renderValue = (val: any) => {
+    const renderValue = (val: unknown) => {
         if (!val) return '-';
-        if (typeof val === 'object') {
-            return val.name || val.id || JSON.stringify(val);
+        if (typeof val === 'object' && val !== null) {
+            const obj = val as { name?: string; id?: string };
+            return obj.name || obj.id || JSON.stringify(val);
         }
-        return val;
+        return String(val);
     };
 
-    const formatPlanName = (plan: any) => {
+    const formatPlanName = (plan: unknown) => {
         const val = renderValue(plan);
         if (val === 'STARTER') return 'FREE';
         if (val === 'GROWTH' || val === 'PRO') return 'BASIC';
@@ -171,8 +191,9 @@ export default function TenantDetailsPage() {
             setIsActionLoading(true);
             await TenantService.suspendTenant(tenantId);
             fetchTenantDetails();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to suspend tenant');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to suspend tenant');
         } finally {
             setIsActionLoading(false);
         }
@@ -183,8 +204,9 @@ export default function TenantDetailsPage() {
             setIsActionLoading(true);
             await TenantService.activateTenant(tenantId);
             fetchTenantDetails();
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to activate tenant');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to activate tenant');
         } finally {
             setIsActionLoading(false);
         }
@@ -202,8 +224,9 @@ export default function TenantDetailsPage() {
             await TenantService.deleteTenant(tenantId);
             alert('Tenant deleted successfully');
             router.push('/platform/tenants');
-        } catch (err: any) {
-            alert(err.response?.data?.message || 'Failed to delete tenant');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            alert(error.response?.data?.message || 'Failed to delete tenant');
         } finally {
             setIsActionLoading(false);
         }
@@ -564,7 +587,7 @@ export default function TenantDetailsPage() {
                                     <label className="text-[10px] font-black text-[#475569] uppercase tracking-widest ml-1">Account Status</label>
                                     <select
                                         value={editFormData.status}
-                                        onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value as any })}
+                                        onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value as 'ACTIVE' | 'SUSPENDED' | 'TRIAL' })}
                                         className="w-full px-6 py-4 bg-[#F1F5F9] border-none rounded-2xl focus:ring-4 focus:ring-[#0F766E]/10 font-black text-xs text-[#0F172A] transition-all"
                                     >
                                         <option value="ACTIVE">ACTIVE</option>

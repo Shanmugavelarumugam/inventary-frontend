@@ -26,36 +26,41 @@ export const useAdmins = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchAdmins = useCallback(async () => {
+    const fetchAdmins = useCallback(async (search?: string) => {
         setLoading(true);
         setError(null);
         try {
-            const response = await api.get<AdminResponse>('/platform/admins');
+            const response = await api.get<AdminResponse>('/platform/admins', {
+                params: { search }
+            });
             setAdmins(response?.data?.data || []);
-        } catch (err: any) {
-            setError(err.response?.data?.message || 'Failed to fetch admins');
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setError(error.response?.data?.message || 'Failed to fetch admins');
         } finally {
             setLoading(false);
         }
     }, []);
 
-    const createAdmin = async (data: any) => {
+    const createAdmin = async (data: Omit<Admin, 'id' | 'status' | 'lastLoginAt'> & { password?: string }) => {
         try {
             const response = await api.post('/platform/admins', data);
             await fetchAdmins();
             return response.data;
-        } catch (err: any) {
-            throw err.response?.data?.message || 'Failed to create admin';
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            throw error.response?.data?.message || 'Failed to create admin';
         }
     };
 
-    const updateAdmin = async (id: string, data: any) => {
+    const updateAdmin = async (id: string, data: Partial<Admin>) => {
         try {
             const response = await api.patch(`/platform/admins/${id}`, data);
             await fetchAdmins();
             return response.data;
-        } catch (err: any) {
-            throw err.response?.data?.message || 'Failed to update admin';
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            throw error.response?.data?.message || 'Failed to update admin';
         }
     };
 
@@ -63,8 +68,9 @@ export const useAdmins = () => {
         try {
             await api.post(`/platform/admins/${id}/suspend`);
             await fetchAdmins();
-        } catch (err: any) {
-            throw err.response?.data?.message || 'Failed to suspend admin';
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            throw error.response?.data?.message || 'Failed to suspend admin';
         }
     };
 
@@ -72,16 +78,18 @@ export const useAdmins = () => {
         try {
             await api.post(`/platform/admins/${id}/activate`);
             await fetchAdmins();
-        } catch (err: any) {
-            throw err.response?.data?.message || 'Failed to activate admin';
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            throw error.response?.data?.message || 'Failed to activate admin';
         }
     };
 
     const resetPassword = async (id: string, newPassword: string) => {
         try {
             await api.post(`/platform/admins/${id}/reset-password`, { newPassword });
-        } catch (err: any) {
-            throw err.response?.data?.message || 'Failed to reset password';
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            throw error.response?.data?.message || 'Failed to reset password';
         }
     };
 
@@ -89,8 +97,9 @@ export const useAdmins = () => {
         try {
             await api.delete(`/platform/admins/${id}`);
             await fetchAdmins();
-        } catch (err: any) {
-            throw err.response?.data?.message || 'Failed to delete admin';
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            throw error.response?.data?.message || 'Failed to delete admin';
         }
     };
 

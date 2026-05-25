@@ -15,7 +15,7 @@ export default function InventoryFeaturePage() {
                 Inventory Management
               </div>
               <h1 className="text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight mb-8">
-                Know what's in stock, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">always.</span>
+                Know what&apos;s in stock, <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">always.</span>
               </h1>
               <p className="text-xl text-slate-600 leading-relaxed mb-10">
                 Track products with extreme precision using batch, serial, and expiration date tracking. Automate low stock alerts and always guarantee product availability.

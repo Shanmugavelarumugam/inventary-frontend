@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { useRouter } from 'next/navigation';
+import PlatformSettingsService from '@/lib/api/platformSettings';
 import { 
     User, 
     Shield, 
@@ -13,24 +13,128 @@ import {
     Monitor, 
     Database, 
     Globe,
-    CheckCircle2
+    CheckCircle2,
+    AlertCircle
 } from 'lucide-react';
 
 export default function SystemSettingsPage() {
     const { user } = useAuth();
+    const isRoot = user?.platformRole === 'ROOT';
     const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'system' | 'notifications'>('profile');
     const [loading, setLoading] = useState(false);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const isRoot = user?.platformRole === 'ROOT';
+    // Profile State
+    const [profileData, setProfileData] = useState({ name: user?.name || '' });
+    
+    // Security State
+    const [securityData, setSecurityData] = useState({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+    });
+
+    // System Config State
+    const [systemConfigs, setSystemConfigs] = useState<Record<string, string>>({
+        maintenance_mode: 'false',
+        audit_retention: '90'
+    });
+
+    // Notification State
+    const [notificationSettings, setNotificationSettings] = useState({
+        email_alerts: user?.settings?.email_alerts !== false,
+        system_updates: user?.settings?.system_updates !== false,
+        security_logs: user?.settings?.security_logs !== false,
+        marketing: user?.settings?.marketing === true
+    });
+
+    useEffect(() => {
+        if (user) {
+            setProfileData({ name: user.name });
+            if (user.settings) {
+                setNotificationSettings(prev => ({ ...prev, ...user.settings }));
+            }
+        }
+    }, [user]);
+
+    useEffect(() => {
+        if (activeTab === 'system' && user?.platformRole === 'ROOT') {
+            fetchSystemConfigs();
+        }
+    }, [activeTab, user]);
+
+    const fetchSystemConfigs = async () => {
+        try {
+            const configs = await PlatformSettingsService.getConfigs();
+            if (Object.keys(configs).length > 0) {
+                setSystemConfigs(prev => ({ ...prev, ...configs }));
+            }
+        } catch (err) {
+            console.error("Failed to fetch configs", err);
+        }
+    };
+
+    const handleSaveProfile = async () => {
+        try {
+            setLoading(true);
+            setErrorMessage(null);
+            await PlatformSettingsService.updateProfile({ 
+                name: profileData.name,
+                settings: notificationSettings // Include settings in profile update
+            });
+            setSuccessMessage('Profile and preferences updated!');
+            setTimeout(() => setSuccessMessage(null), 3000);
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setErrorMessage(error.response?.data?.message || 'Failed to update profile');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveSecurity = async () => {
+        if (securityData.newPassword !== securityData.confirmPassword) {
+            setErrorMessage('Passwords do not match');
+            return;
+        }
+        try {
+            setLoading(true);
+            setErrorMessage(null);
+            await PlatformSettingsService.changePassword({
+                currentPassword: securityData.currentPassword,
+                newPassword: securityData.newPassword
+            });
+            setSuccessMessage('Password changed successfully!');
+            setSecurityData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+            setTimeout(() => setSuccessMessage(null), 3000);
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setErrorMessage(error.response?.data?.message || 'Failed to change password');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSaveSystem = async () => {
+        try {
+            setLoading(true);
+            setErrorMessage(null);
+            await PlatformSettingsService.updateConfigs(systemConfigs);
+            setSuccessMessage('System configuration saved!');
+            setTimeout(() => setSuccessMessage(null), 3000);
+        } catch (err: unknown) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setErrorMessage(error.response?.data?.message || 'Failed to save configuration');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     const handleSave = () => {
-        setLoading(true);
-        setTimeout(() => {
-            setLoading(false);
-            setSuccessMessage('Settings updated successfully!');
-            setTimeout(() => setSuccessMessage(null), 3000);
-        }, 1500);
+        if (activeTab === 'profile' || activeTab === 'notifications') handleSaveProfile();
+        if (activeTab === 'security') handleSaveSecurity();
+        if (activeTab === 'system') handleSaveSystem();
     };
 
     const tabs = [
@@ -62,6 +166,12 @@ export default function SystemSettingsPage() {
                         <span className="text-sm font-bold text-center uppercase tracking-widest">{successMessage}</span>
                     </div>
                 )}
+                {errorMessage && (
+                    <div className="flex items-center space-x-3 px-6 py-3 bg-rose-50 text-rose-600 rounded-2xl border border-rose-100 animate-in slide-in-from-top-4 duration-500">
+                        <AlertCircle size={18} />
+                        <span className="text-sm font-bold text-center uppercase tracking-widest">{errorMessage}</span>
+                    </div>
+                )}
             </div>
 
             <div className="flex flex-col lg:flex-row gap-10 min-h-[600px]">
@@ -73,7 +183,7 @@ export default function SystemSettingsPage() {
                             {filteredTabs.map((tab) => (
                                 <button
                                     key={tab.id}
-                                    onClick={() => setActiveTab(tab.id as any)}
+                                    onClick={() => setActiveTab(tab.id as typeof activeTab)}
                                     className={`w-full flex items-center space-x-4 px-6 py-5 rounded-3xl transition-all duration-300 group ${
                                         activeTab === tab.id 
                                         ? 'bg-[#0F766E] text-white shadow-xl shadow-teal-900/20 translate-x-2' 
@@ -97,8 +207,8 @@ export default function SystemSettingsPage() {
                             <div className="space-y-12 animate-in fade-in slide-in-from-right-8 duration-700">
                                 <div className="flex items-center space-x-10">
                                     <div className="relative group">
-                                        <div className="w-32 h-32 bg-gradient-to-br from-[#F1F5F9] to-white rounded-[40px] flex items-center justify-center text-4xl font-black text-[#0F766E] border border-[#F1F5F9] shadow-inner group-hover:scale-105 transition-transform duration-500">
-                                            {user?.name?.split(' ').map(n => n[0]).join('') || 'U'}
+                                        <div className="w-32 h-32 bg-gradient-to-br from-[#F1F5F9] to-white rounded-[40px] flex items-center justify-center text-4xl font-black text-[#0F766E] border border-[#F1F5F9] shadow-inner group-hover:scale-105 transition-transform duration-500 uppercase tracking-tighter">
+                                            {user?.name ? user.name.split(' ').filter(Boolean).map(n => n[0]).slice(0, 2).join('') : 'U'}
                                         </div>
                                         <button className="absolute -bottom-2 -right-2 w-10 h-10 bg-[#0F766E] text-white rounded-2xl flex items-center justify-center shadow-lg hover:scale-110 transition-transform">
                                             <Monitor size={18} />
@@ -115,7 +225,8 @@ export default function SystemSettingsPage() {
                                         <label className="block text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] ml-1">Display Name</label>
                                         <input 
                                             type="text" 
-                                            defaultValue={user?.name || ''}
+                                            value={profileData.name}
+                                            onChange={(e) => setProfileData({ name: e.target.value })}
                                             className="w-full px-8 py-6 bg-[#F1F5F9] border border-transparent rounded-[24px] focus:bg-white focus:border-[#0F766E] transition-all font-black text-[#0F172A] outline-none tracking-tight text-lg"
                                         />
                                     </div>
@@ -149,6 +260,8 @@ export default function SystemSettingsPage() {
                                         <label className="block text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] ml-1">Current Password</label>
                                         <input 
                                             type="password" 
+                                            value={securityData.currentPassword}
+                                            onChange={(e) => setSecurityData({ ...securityData, currentPassword: e.target.value })}
                                             className="w-full px-8 py-6 bg-[#F1F5F9] border border-transparent rounded-[24px] focus:bg-white focus:border-[#0F766E] transition-all font-black text-[#0F172A] outline-none tracking-tight text-lg"
                                             placeholder="••••••••"
                                         />
@@ -157,6 +270,8 @@ export default function SystemSettingsPage() {
                                         <label className="block text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] ml-1">New Password</label>
                                         <input 
                                             type="password" 
+                                            value={securityData.newPassword}
+                                            onChange={(e) => setSecurityData({ ...securityData, newPassword: e.target.value })}
                                             className="w-full px-8 py-6 bg-[#F1F5F9] border border-transparent rounded-[24px] focus:bg-white focus:border-[#0F766E] transition-all font-black text-[#0F172A] outline-none tracking-tight text-lg"
                                             placeholder="••••••••"
                                         />
@@ -165,6 +280,8 @@ export default function SystemSettingsPage() {
                                         <label className="block text-[10px] font-black text-[#475569] uppercase tracking-[0.3em] ml-1">Confirm New Password</label>
                                         <input 
                                             type="password" 
+                                            value={securityData.confirmPassword}
+                                            onChange={(e) => setSecurityData({ ...securityData, confirmPassword: e.target.value })}
                                             className="w-full px-8 py-6 bg-[#F1F5F9] border border-transparent rounded-[24px] focus:bg-white focus:border-[#0F766E] transition-all font-black text-[#0F172A] outline-none tracking-tight text-lg"
                                             placeholder="••••••••"
                                         />
@@ -195,8 +312,11 @@ export default function SystemSettingsPage() {
                                                     <p className="text-[8px] font-bold text-[#475569] opacity-40 uppercase tracking-widest">Restrict platform access</p>
                                                 </div>
                                             </div>
-                                            <div className="w-14 h-7 bg-[#E2E8F0] rounded-full relative p-1 cursor-pointer transition-colors hover:bg-[#CBD5E1]">
-                                                <div className="w-5 h-5 bg-white rounded-full shadow-sm"></div>
+                                            <div 
+                                                onClick={() => setSystemConfigs({ ...systemConfigs, maintenance_mode: systemConfigs.maintenance_mode === 'true' ? 'false' : 'true' })}
+                                                className={`w-14 h-7 rounded-full relative p-1 cursor-pointer transition-colors ${systemConfigs.maintenance_mode === 'true' ? 'bg-teal-500' : 'bg-[#E2E8F0]'}`}
+                                            >
+                                                <div className={`w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${systemConfigs.maintenance_mode === 'true' ? 'translate-x-7' : 'translate-x-0'}`}></div>
                                             </div>
                                         </div>
                                     </div>
@@ -210,10 +330,14 @@ export default function SystemSettingsPage() {
                                                     <p className="text-[8px] font-bold text-[#475569] opacity-40 uppercase tracking-widest">Data logging policy</p>
                                                 </div>
                                             </div>
-                                            <select className="bg-white border-none text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl focus:ring-0 outline-none">
-                                                <option>30 DAYS</option>
-                                                <option selected>90 DAYS</option>
-                                                <option>180 DAYS</option>
+                                            <select 
+                                                value={systemConfigs.audit_retention}
+                                                onChange={(e) => setSystemConfigs({ ...systemConfigs, audit_retention: e.target.value })}
+                                                className="bg-white border-none text-[10px] font-black uppercase tracking-widest px-4 py-2 rounded-xl focus:ring-0 outline-none"
+                                            >
+                                                <option value="30">30 DAYS</option>
+                                                <option value="90">90 DAYS</option>
+                                                <option value="180">180 DAYS</option>
                                             </select>
                                         </div>
                                     </div>
@@ -222,13 +346,37 @@ export default function SystemSettingsPage() {
                         )}
 
                         {activeTab === 'notifications' && (
-                            <div className="flex flex-col items-center justify-center h-[400px] text-center space-y-6 animate-in zoom-in-95 duration-700">
-                                <div className="w-20 h-20 bg-orange-50 text-orange-500 rounded-[32px] flex items-center justify-center">
-                                    <Bell size={40} />
+                            <div className="space-y-12 animate-in fade-in slide-in-from-right-8 duration-700">
+                                <div className="flex items-center space-x-6">
+                                    <div className="w-16 h-16 bg-orange-50 text-orange-500 rounded-[24px] flex items-center justify-center shadow-inner">
+                                        <Bell size={32} />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-3xl font-black text-[#0F172A] tracking-tighter">Communication Hub</h2>
+                                        <p className="text-[#475569] opacity-50 font-medium">Control how the platform reaches out to you.</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h3 className="text-2xl font-black text-[#0F172A] tracking-tighter">Communication Hub</h3>
-                                    <p className="text-[#475569] opacity-50 font-medium max-w-xs mt-2">Notification preferences and alerting channels will be configurable here.</p>
+
+                                <div className="grid gap-6 max-w-2xl">
+                                    {[
+                                        { id: 'email_alerts', label: 'Email Alerts', desc: 'Critical system and security alerts' },
+                                        { id: 'system_updates', label: 'System Updates', desc: 'New feature and release notifications' },
+                                        { id: 'security_logs', label: 'Security Logs', desc: 'Alerts for unauthorized login attempts' },
+                                        { id: 'marketing', label: 'Marketing', desc: 'Tips, trends, and platform insights' },
+                                    ].map((pref) => (
+                                        <div key={pref.id} className="p-8 bg-[#F1F5F9]/30 rounded-[32px] border border-slate-50 flex items-center justify-between group hover:bg-white hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-500">
+                                            <div className="space-y-1">
+                                                <p className="text-xs font-black text-[#0F172A] uppercase tracking-widest">{pref.label}</p>
+                                                <p className="text-[10px] font-bold text-[#475569] opacity-40 uppercase tracking-widest">{pref.desc}</p>
+                                            </div>
+                                            <div 
+                                                onClick={() => setNotificationSettings(prev => ({ ...prev, [pref.id]: !prev[pref.id as keyof typeof prev] }))}
+                                                className={`w-14 h-7 rounded-full relative p-1 cursor-pointer transition-colors ${notificationSettings[pref.id as keyof typeof notificationSettings] ? 'bg-orange-500' : 'bg-[#E2E8F0]'}`}
+                                            >
+                                                <div className={`w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${notificationSettings[pref.id as keyof typeof notificationSettings] ? 'translate-x-7' : 'translate-x-0'}`}></div>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         )}

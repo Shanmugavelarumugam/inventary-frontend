@@ -2,11 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { LayoutGrid, Mail, ArrowRight, ChevronLeft, CheckCircle2, ShieldQuestion, Loader2 } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
-    const router = useRouter();
     const [email, setEmail] = useState('');
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -106,7 +104,7 @@ export default function ForgotPasswordPage() {
                                 </div>
                                 <h2 className="text-3xl font-black text-slate-950 mb-3 tracking-tight">Check your email</h2>
                                 <p className="text-slate-500 font-semibold text-lg leading-relaxed mb-10 opacity-80">
-                                    We've sent a secure recovery link to <br /><span className="text-[#136dec] font-bold">{email}</span>. Please check your inbox.
+                                    We&apos;ve sent a secure recovery link to <br /><span className="text-[#136dec] font-bold">{email}</span>. Please check your inbox.
                                 </p>
                                 <button
                                     onClick={() => setIsSubmitted(false)}

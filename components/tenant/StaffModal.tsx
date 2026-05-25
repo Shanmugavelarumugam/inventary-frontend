@@ -3,11 +3,26 @@
 import React, { useState, useEffect } from 'react';
 import { X, User, Mail, Shield, Lock, Loader2 } from 'lucide-react';
 
+interface StaffData {
+  name: string;
+  email: string;
+  password?: string;
+  roleId: string;
+}
+
+interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  role: string | { id: string; name: string };
+  roleId?: string;
+}
+
 interface StaffModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => Promise<void>;
-  userToEdit: any | null;
+  onSubmit: (data: Partial<StaffData>) => Promise<void>;
+  userToEdit: StaffMember | null;
   roles: { id: string; name: string }[];
 }
 
@@ -53,8 +68,9 @@ export default function StaffModal({ isOpen, onClose, onSubmit, userToEdit, role
 
       await onSubmit(payload);
       onClose();
-    } catch (err: any) {
-      setError(err || 'Failed to save staff member');
+    } catch (err: unknown) {
+      const errorStr = typeof err === 'string' ? err : (err as { message?: string })?.message || 'Failed to save staff member';
+      setError(errorStr);
     } finally {
       setIsSubmitting(false);
     }
